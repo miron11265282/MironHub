@@ -154,7 +154,7 @@
   function folder(p) {
     const d = info[p.id];
     const f = el('div', 'folder');
-    f.dataset.no = p.no; f.style.setProperty('--acc', p.color);
+    f.dataset.no = p.no; f.dataset.skin = p.id; f.style.setProperty('--acc', p.color);
     let badge = '';
     if (d && d.running) badge = `<span class="badge ok">${t('running')}</span>`;
     else if (hasUpd(d)) badge = `<span class="badge up">↑ ${escHTML(d.asset.tag)}</span>`;
@@ -249,13 +249,40 @@
     return w;
   }
 
+
+  // ---------- скины: у каждого проекта своё оформление ----------
+  const rnd = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  function frameTitle(p) {
+    return { flashlab: 'fastboot — flashlab7', techshop: 'TECHSHOP.EXE', mess: 'miron1126mess', techverse: 'Пуск', numerology: '✦ 1 · 9 · 7', phonelogy: '' }[p.id] || '';
+  }
+  function preFor(p, tag) {
+    if (p.id === 'flashlab') return `<pre class="term"><span>$ fastboot devices</span><span>FL7-${tag.replace(/\W/g, '') || '7'}  fastboot</span><span>$ fastboot flash boot boot.img</span><span class="ok">OKAY [ 0.42s ]</span><i class="cur"></i></pre>`;
+    if (p.id === 'techshop') return `<div class="era">${['1995', '2001', '2008', '2014', '2020', '2026'].map((y, i) => `<b style="--i:${i}">${y}</b>`).join('')}</div>`;
+    if (p.id === 'numerology') return `<div class="nums">${[1, 9, 7, 3].map(n => `<b>${n}</b>`).join('')}</div>`;
+    if (p.id === 'phonelogy') return `<div class="note">${L() ? 'Order' : 'Заказ'} №${p.no} · ${tag}</div>`;
+    return '';
+  }
+  function decoFor(p) {
+    if (p.id === 'phonelogy') return '<i class="mat"></i><i class="ruler"></i>';
+    if (p.id === 'flashlab') return '<i class="scan"></i>' + rnd(14, i => `<em style="--x:${(i * 37) % 100}%;--d:${(i * 0.7) % 5}s;--s:${6 + (i * 13) % 9}s">${['0x7F', 'boot', 'OKAY', 'sparse', 'lk', 'vbmeta', 'recovery'][i % 7]}</em>`);
+    if (p.id === 'techshop') return '<i class="crt"></i><i class="grid"></i>';
+    if (p.id === 'numerology') return rnd(18, i => `<em style="--x:${(i * 53) % 100}%;--y:${(i * 29) % 100}%;--d:${(i * 0.6) % 6}s;--z:${14 + (i * 7) % 30}px">${(i * 7) % 9 + 1}</em>`) + rnd(26, i => `<s style="--x:${(i * 41) % 100}%;--y:${(i * 67) % 100}%;--d:${(i * 0.37) % 4}s"></s>`);
+    if (p.id === 'mess' || p.id === 'techverse') {
+      const cols = p.id === 'mess' ? ['#1ba1e2', '#0e7fbf', '#2fa3b5', '#6bc3e8', '#155a8a', '#1ba1e2'] : ['#00a300', '#e3a21a', '#2d89ef', '#9f00a7', '#ee1111', '#00aba9', '#ff0097', '#603cba'];
+      const ic = p.id === 'mess' ? ['✉', '☎', '☺', '#', '♪', '✓'] : ['⌂', '☰', '★', '⚙', '♫', '✎', '⏻', '⊞'];
+      return '<div class="tiles">' + rnd(12, i => `<b class="${i % 5 === 0 ? 'w' : ''}" style="--c:${cols[i % cols.length]};--d:${(i * 0.9) % 7}s">${ic[i % ic.length]}</b>`) + '</div>';
+    }
+    return '';
+  }
+
   // ---------- страница проекта ----------
   function renderProject(id, tab = 'new', tag) {
     const p = P(id), d = info[id];
     const w = el('div', 'fade'); w.style.setProperty('--acc', p.color);
     const top = el('section', 'pp-top');
-    top.innerHTML = `<div class="in"><div class="g">№ ${p.no} · ${p.genre[L()]}</div><h1>${escHTML(pname(p))}</h1><div class="actions"></div></div>
-      <div class="pola"><img src="${p.img}" alt=""><span><b>miron1126</b><b>${d && d.releases[0] ? escHTML(d.releases[0].tag) : ''}</b></span></div>`;
+    const tag0 = d && d.releases[0] ? escHTML(d.releases[0].tag) : '';
+    top.innerHTML = `<div class="deco">${decoFor(p, tag0)}</div><div class="in"><div class="g">№ ${p.no} · ${p.genre[L()]}</div>${preFor(p, tag0)}<h1>${escHTML(pname(p))}</h1><div class="actions"></div></div>
+      <div class="pola"><i class="pbar"><b></b><b></b><b></b><em>${frameTitle(p)}</em></i><img src="${p.img}" alt=""><span><b>miron1126</b><b>${tag0}</b></span></div>`;
     const act = $('.actions', top);
     act.append(mainBtn(p));
     if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => hub.open(p.web); act.append(b); }
@@ -353,6 +380,7 @@
   function refresh(scroll) {
     const y = view.scrollTop;
     view.innerHTML = '';
+    document.body.dataset.skin = cur.v === 'p' ? cur.id : '';
     let n;
     if (cur.v === 'news') n = renderNews();
     else if (cur.v === 'settings') n = renderSettings();

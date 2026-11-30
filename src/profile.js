@@ -18,7 +18,7 @@
     ['pioneer', 'flag', 'Первопроходец', 'Pioneer', d => d.has('pioneer')], ['ev_hub2', 'flag', 'Запуск Hub 2', 'Hub 2 launch', d => d.has('ev_hub2')], ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', d => d.has('ev_ny27')],
     ['all6', 'pad', 'Все шесть проектов', 'All six projects', d => C.PROJECTS.every(p => d.games[p.id] > 0)]
   ];
-  const shotOf = id => { const p = C.P(id); return p ? p.shot : ''; };
+  const shotOf = id => { if (/^x_[a-z]+$/.test(id)) return 'img/shots/' + id + '.jpg'; const p = C.P(id); return p ? p.shot : ''; };
 
   async function load(id) {
     const x = X(), sb = x.sb, mine = x.me && id === x.me.id;
@@ -41,7 +41,7 @@
   }
 
   function frameOk(f, lvl) { const fr = FRAMES.find(x => x[0] === f); return fr && lvl >= fr[1]; }
-  function bgOk(bg, d) { return bg === 'none' || (C.P(bg) && (d.games[bg] > 0 || d.has('play_' + bg))); }
+  function bgOk(bg, d) { if (/^x_/.test(bg)) return !!(window.ECO && ECO.bgOwned(bg)); return bg === 'none' || (C.P(bg) && (d.games[bg] > 0 || d.has('play_' + bg))); }
 
   // ---------- профиль ----------
   function view(id) {
@@ -54,14 +54,15 @@
     w.innerHTML = '';
     if (!d) { w.append(C.el('div', 'empty', t2('Профиль не найден', 'Profile not found'))); return; }
     const x = X(), p = d.p, sb = x.sb;
-    const bg = p.bg && p.bg !== 'none' && C.P(p.bg) ? p.bg : (p.fav_game && C.P(p.fav_game) ? p.fav_game : null);
+    if (!d.mine) ACC.track('profile');
+    const bg = p.bg && p.bg !== 'none' && (C.P(p.bg) || /^x_[a-z]+$/.test(p.bg)) ? p.bg : (p.fav_game && C.P(p.fav_game) ? p.fav_game : null);
     const on = x.online[p.id];
     const st = d.mine ? (x.prof.playing ? t2('играет в ', 'playing ') + x.prof.playing : t2('в сети', 'online')) : on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
     const head = C.el('section', 'pv-head' + (bg ? ' has-bg' : ''));
-    if (bg) head.style.setProperty('--c', C.P(bg).color);
+    if (bg) head.style.setProperty('--c', C.P(bg) ? C.P(bg).color : '#e0703f');
     head.innerHTML = `${bg ? `<img class="bgimg" src="${shotOf(bg)}" alt="">` : ''}
       <div class="pv-ava">${x.avatarHTML(p, 'huge')}</div>
-      <div class="pv-id"><h1>${E(p.nick)}</h1>${p.status ? `<p class="pv-st">${E(p.status)}</p>` : ''}<small class="pv-on ${on || d.mine ? (on && on.playing ? 'play' : 'on') : ''}">${E(st)}</small>${p.bio ? `<p class="pv-bio">${E(p.bio)}</p>` : ''}</div>
+      <div class="pv-id"><h1${p.name_color ? ` style="color:${E(p.name_color)}"` : ''}>${E(p.nick)}</h1>${p.title && window.ECO && ECO.TITLES[p.title] ? `<span class="ptitle">${E(ECO.TITLES[p.title][C.L() ? 1 : 0])}</span>` : ''}${p.status ? `<p class="pv-st">${E(p.status)}</p>` : ''}<small class="pv-on ${on || d.mine ? (on && on.playing ? 'play' : 'on') : ''}">${E(st)}</small>${p.bio ? `<p class="pv-bio">${E(p.bio)}</p>` : ''}</div>
       <div class="pv-lv"><span>${t2('Уровень', 'Level')}</span><b>${d.lvl}</b><small>${d.xp} XP</small></div>`;
     const acts = C.el('div', 'pv-acts');
     if (d.mine) {
@@ -187,9 +188,9 @@
       // фон
       box.append(C.el('div', 'cz-cap', `${t2('Фон', 'Background')}<small>${t2('кадр из игры, в которую ты играл', 'a shot from a game you played')}</small>`));
       const bgs = C.el('div', 'cz-bgs');
-      ['none', ...C.PROJECTS.map(q => q.id)].forEach(id => {
+      ['none', ...C.PROJECTS.map(q => q.id), ...(window.ECO ? ECO.bgs() : [])].forEach(id => {
         const ok = bgOk(id, d), q = C.P(id);
-        const b = C.el('button', (bg === id ? 'on' : '') + (ok ? '' : ' lock'), id === 'none' ? `<span>${t2('Без фона', 'None')}</span>` : `<img src="${q.shot}" alt=""><span>${E(q.name)}</span>${ok ? '' : ICON('lock')}`);
+        const b = C.el('button', (bg === id ? 'on' : '') + (ok ? '' : ' lock'), id === 'none' ? `<span>${t2('Без фона', 'None')}</span>` : `<img src="${shotOf(id)}" alt=""><span>${E(q ? q.name : t2('из магазина', 'from store'))}</span>${ok ? '' : ICON('lock')}`);
         b.title = ok ? '' : t2('Сыграй в эту игру, чтобы открыть фон', 'Play this game to unlock');
         b.onclick = () => { if (!ok) return; bg = id; keep(); draw(); }; bgs.append(b);
       });

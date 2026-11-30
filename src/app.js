@@ -35,7 +35,7 @@
     hello: ['Все мои проекты в одном месте', 'All my projects in one place'],
     helloS: ['Качай, обновляй и запускай игры и программы miron1126. Новости о каждом релизе — здесь же.', 'Download, update and launch games and apps by miron1126. News on every release, right here.'],
     min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
-    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
+    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], store: ['Награды', 'Rewards'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
   let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
   const L = () => (B.settings.lang === 'en' ? 1 : 0);
@@ -104,6 +104,7 @@
     }
     $$('.nav').forEach(n => n.classList.toggle('on', n.dataset.go === cur.v));
     $('#newsDot').hidden = !PROJECTS.some(p => isNew(p, info[p.id]));
+    const ed = $('#ecoDot'); if (ed) ed.hidden = !(window.ECO && ECO.dailyReady());
     if (window.ACC) {
       const ab = $('#accBox'); ab.innerHTML = ''; const ch = ACC.chip(); if (cur.v === 'me') ch.classList.add('on'); ab.append(ch);
       const n = ACC.unreadCount(), fb = $('#frBadge'); fb.hidden = !n; fb.textContent = n > 99 ? '99+' : n;
@@ -447,6 +448,7 @@
     else if (cur.v === 'u') n = (ACC.user && cur.id === ACC.user.id) ? ACC.renderMe() : PROF.view(cur.id);
     else if (cur.v === 'top') n = PROF.top(cur.tab);
     else if (cur.v === 'players') n = SOC.players();
+    else if (cur.v === 'store') n = ECO.view(cur.tab);
     else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
     else n = renderHome();
     if (!scroll) n.classList.remove('fade');

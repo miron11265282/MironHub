@@ -51,6 +51,12 @@
     ['sticker1', 'star', 'Стикерпак', 'Sticker pack', 'Отправь стикер', 'Send a sticker', 10],
     ['img1', 'image', 'Фотоотчёт', 'Photo report', 'Отправь картинку в чат', 'Send an image to chat', 10],
     ['react1', 'check', 'Оценил', 'Reacted', 'Поставь реакцию на сообщение', 'React to a message', 10],
+    ['card_phonelogy', 'image', 'Коллекция PhoneLogy', 'PhoneLogy set', 'Собери значок из карточек PhoneLogy', 'Craft the PhoneLogy card badge', 40],
+    ['card_flashlab', 'image', 'Коллекция Flash Lab', 'Flash Lab set', 'Собери значок из карточек Flash Lab 7', 'Craft the Flash Lab 7 card badge', 40],
+    ['card_techshop', 'image', 'Коллекция TechShop', 'TechShop set', 'Собери значок из карточек TechShop', 'Craft the TechShop card badge', 40],
+    ['card_numerology', 'image', 'Коллекция Нумерологии', 'Numerology set', 'Собери значок из карточек Нумерологии', 'Craft the Numerology card badge', 40],
+    ['card_mess', 'image', 'Коллекция mess', 'mess set', 'Собери значок из карточек miron1126mess', 'Craft the miron1126mess card badge', 40],
+    ['card_techverse', 'image', 'Коллекция TechVerse', 'TechVerse set', 'Собери значок из карточек TechVerse', 'Craft the TechVerse card badge', 40],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
   const A = id => ACH.find(a => a[0] === id);
@@ -67,6 +73,7 @@
     achToast(a);
     if (me) sb.from('hub_achievements').insert({ ach: id }).then(() => {}, () => {});
     syncXP();
+    if (window.ECO) ECO.onAch(a[6]);
   }
   function achToast(a) {
     const d = C.el('div', 'achpop', `<i>${ICON(a[1])}</i><div><small>${t2('Достижение открыто', 'Achievement unlocked')} · +${a[6]} XP</small><b>${C.escHTML(L() ? a[3] : a[2])}</b></div>`);
@@ -92,13 +99,16 @@
   function track(ev, data) {
     if (ev === 'install') { unlock('first_install'); if (data && data.update) unlock('updater'); checkAll(); }
     if (ev === 'launch') {
-      unlock('first_play'); unlock('play_' + data);
+      unlock('first_play'); unlock('play_' + data); window.ECO && ECO.ev('launch');
       const hr = new Date().getHours(); if (hr < 5) unlock('night');
       setPlaying(C.P(data).name);
     }
-    if (ev === 'stop') setPlaying(null);
-    if (ev === 'web') unlock('web');
+    if (ev === 'stop') { setPlaying(null); window.ECO && ECO.onPlay(); }
+    if (ev === 'web') { unlock('web'); window.ECO && ECO.ev('web'); }
+    if (ev === 'page' && window.ECO) ECO.ev('pages');
+    if (ev === 'profile' && window.ECO) ECO.ev('profile');
     if (ev === 'page') { if (!stats.pages.includes(data)) { stats.pages.push(data); SV('hubStats', stats); } if (stats.pages.length >= 6) unlock('tour'); }
+    if (ev === 'news' && window.ECO) ECO.ev('news');
     if (ev === 'news') { stats.news++; SV('hubStats', stats); if (stats.news >= 5) unlock('news5'); }
     if (ev === 'blog') unlock('blog');
     if (ev === 'theme') unlock('theme');
@@ -139,6 +149,7 @@
     await loadFriends();
     startRealtime();
     if (window.SOC) SOC.start();
+    if (window.ECO) ECO.pull();
     C.refresh();
   }
   function onLogout() {
@@ -338,7 +349,7 @@
     const box = C.el('a', 'acc nav');
     if (prof) {
       const x = xp(), l = level(x), pct = Math.min(100, Math.round((x - lvlBase(l)) / (lvlBase(l + 1) - lvlBase(l)) * 100));
-      box.innerHTML = `${avatarHTML(prof)}<span class="an"><b>${C.escHTML(prof.nick)}</b><small>${t2('Ур.', 'Lv.')} ${l} <i style="--p:${pct}%"></i></small></span>`;
+      box.innerHTML = `${avatarHTML(prof)}<span class="an"><b>${C.escHTML(prof.nick)}</b><small>${t2('Ур.', 'Lv.')} ${l} <i style="--p:${pct}%"></i></small></span>${window.ECO ? `<span class="acoin">${ECO.COIN}${ECO.coins}</span>` : ''}`;
     } else box.innerHTML = `<span class="ava" style="--av:#5c4c3f">?</span><span class="an"><b>${t2('Войти', 'Sign in')}</b><small>${t2('Профиль · друзья', 'Profile · friends')}</small></span>`;
     box.onclick = () => C.go({ v: 'me' });
     return box;
@@ -570,7 +581,7 @@
       if (typed) inp.value = '';
       const r = await sb.from('hub_messages').insert({ to_id: chatWith, body }).select().single();
       if (r.error) { sfx.err(); C.toast(r.error.message); if (typed) inp.value = body; return; }
-      chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats);
+      chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); window.ECO && ECO.ev('msg');
       unlock('chat1'); if (stats.sent >= 100) unlock('chat100');
       drawChat(); const ni = document.querySelector('#chat textarea'); if (ni) ni.focus();
     };
@@ -605,14 +616,14 @@
 
   window.ACC = {
     ovData, quickSend, lastMsgs, call: id => startCall(id),
-    async init(ctx) { C = ctx; window.PROF && PROF.init(ctx); window.SOC && SOC.init(ctx); day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
+    async init(ctx) { C = ctx; window.ECO && ECO.init(ctx); window.PROF && PROF.init(ctx); window.SOC && SOC.init(ctx); day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
     chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
     get user() { return me; },
     _: { get sb() { return sb; }, get me() { return me; }, get prof() { return prof; }, set prof(v) { prof = v; }, get got() { return got; }, get friends() { return friends; }, get online() { return online; },
       achGrid, ACH, A, xp, level, lvlBase, totalPlay, unlock, avatarHTML, profiles, t2, input, field, editProfile: () => editProfile(), signOut: async () => { if (me.is_anonymous && !confirm(t2('Аккаунт без почты нельзя вернуть после выхода. Выйти?', 'A no-email account cannot be restored after signing out. Sign out?'))) return; await sb.auth.signOut(); onLogout(); },
       chat: id => { chatWith = id; C.go({ v: 'friends' }); openChat(id); },
       setChat: id => { chatWith = id; chatMsgs = []; }, getChat: () => chatWith,
-      countSent: () => { stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); unlock('chat1'); if (stats.sent >= 100) unlock('chat100'); },
+      countSent: () => { window.ECO && ECO.ev('msg'); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); unlock('chat1'); if (stats.sent >= 100) unlock('chat100'); },
       notifyGames: () => !(C.settings && C.settings().notifyGames === false), call: id => startCall(id), loadFriends, SB_URL }
   };
 })();

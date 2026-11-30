@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Hub 2.3: монеты, магазин, карточки и пропуск",
+   "titleEn": "Hub 2.3: coins, store, cards and a pass",
+   "text": "Монеты за достижения, время в играх, ежедневную награду и задания. Магазин: цвет ника, титулы, фоны профиля. Карточки из кадров игр собираются в значки. Сезонный пропуск на 20 уровней.",
+   "textEn": "Coins for achievements, play time, daily rewards and quests. Store: name colours, titles, profile backgrounds. Cards from game shots craft into badges. A 20-tier season pass."
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.2: группы, голос, видео и экран",
    "titleEn": "Hub 2.2: groups, voice, video and screen",
    "text": "Групповые чаты с голосовым каналом, видеозвонки и показ экрана, свои рисованные стикеры, картинки в чате, реакции, «друг запустил игру», блокировка и жалобы, список всех игроков.",

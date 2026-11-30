@@ -72,7 +72,7 @@
     const x = X(), sb = x.sb, mine = rows.find(z => z.user_id === x.me.id && z.code === code);
     const r = mine ? await sb.from('hub_reactions').delete().match({ kind, msg_id: id, user_id: x.me.id, code }) : await sb.from('hub_reactions').insert({ kind, msg_id: id, code });
     if (r.error) { C.toast(sqlErr(r.error) ? SQL3() : r.error.message); return; }
-    if (!mine) x.unlock('react1');
+    if (!mine) { x.unlock('react1'); window.ECO && ECO.ev('react'); }
     const q = await sb.from('hub_reactions').select('*').eq('kind', kind).eq('msg_id', id);
     drawRx(el, kind, id, q.data || []);
   }
@@ -83,7 +83,7 @@
     sk.onclick = e => {
       e.stopPropagation();
       const pk = C.el('div', 'stkpick');
-      Object.keys(STK).forEach(k => { const b = C.el('button', '', STK[k]); b.onclick = () => { pk.remove(); send('sticker:' + k); X().unlock('sticker1'); }; pk.append(b); });
+      Object.keys(STK).forEach(k => { const b = C.el('button', '', STK[k]); b.onclick = () => { pk.remove(); send('sticker:' + k); X().unlock('sticker1'); window.ECO && ECO.ev('sticker'); }; pk.append(b); });
       bar.append(pk); setTimeout(() => document.addEventListener('click', function f(ev) { if (!pk.contains(ev.target)) { pk.remove(); document.removeEventListener('click', f); } }), 0);
     };
     const im = C.el('button', 'btn sq ghost', ICON('image')); im.title = t2('Картинка', 'Image');

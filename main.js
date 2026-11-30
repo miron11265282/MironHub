@@ -321,7 +321,7 @@ function gameStats(id) {
 function ovPayload() {
   const games = [...running.keys()].map(id => {
     const p = P(id), it = state.installed[id] || {};
-    return { id, name: p.name, color: p.color, no: p.no, img: p.img, session: Date.now() - (sessions.get(id) || Date.now()), total: (it.play || 0) + (Date.now() - (sessions.get(id) || Date.now())), last: it.last, tag: it.tag, stats: gameStats(id) };
+    return { id, name: p.name, color: p.color, no: p.no, img: p.shot || p.img, session: Date.now() - (sessions.get(id) || Date.now()), total: (it.play || 0) + (Date.now() - (sessions.get(id) || Date.now())), last: it.last, tag: it.tag, stats: gameStats(id) };
   });
   return { games, lang: state.settings.lang, shots: path.join(app.getPath('pictures'), 'Miron Hub') };
 }

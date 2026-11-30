@@ -35,7 +35,7 @@
     hello: ['Все мои проекты в одном месте', 'All my projects in one place'],
     helloS: ['Качай, обновляй и запускай игры и программы miron1126. Новости о каждом релизе — здесь же.', 'Download, update and launch games and apps by miron1126. News on every release, right here.'],
     min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
-    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
+    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
   let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
   const L = () => (B.settings.lang === 'en' ? 1 : 0);
@@ -96,7 +96,7 @@
       let sub = d && d.releases[0] ? d.releases[0].tag : '…', cls = '';
       if (d && d.installed) { sub = d.installed.tag; cls = 'inst'; }
       if (hasUpd(d)) { sub = '↑ ' + d.asset.tag; cls = ''; }
-      a.innerHTML = `<img src="${p.img}" alt=""><span class="nm"><b>${escHTML(pname(p))}</b><small class="${cls}">${escHTML(sub)}</small></span>`;
+      a.innerHTML = `<img src="${p.shot}" alt=""><span class="nm"><b>${escHTML(pname(p))}</b><small class="${cls}">${escHTML(sub)}</small></span>`;
       if (d && d.running) a.append(el('i', 'dot run'));
       else if (hasUpd(d) || isNew(p, d)) a.append(el('i', 'dot'));
       a.onclick = () => go({ v: 'p', id: p.id });
@@ -167,7 +167,7 @@
     else if (hasUpd(d)) badge = `<span class="badge up">↑ ${escHTML(d.asset.tag)}</span>`;
     else if (d && d.installed) badge = `<span class="badge ok">${t('installed')}</span>`;
     else if (d && d.releases[0]) badge = `<span class="badge">${escHTML(d.releases[0].tag)}</span>`;
-    f.innerHTML = `<div class="shot"><img src="${p.img}" alt="">${badge}</div>
+    f.innerHTML = `<div class="shot"><img src="${p.shot}" alt="" loading="lazy">${badge}</div>
       <div class="bd"><h3>${escHTML(pname(p))}</h3><div class="g">${p.genre[L()]}</div>
       <div class="ft"><span>${d && d.releases[0] ? ago(d.releases[0].date) : '…'}</span>${d && d.stars != null ? `<span class="st">${ico('star')}${d.stars}</span>` : ''}</div></div>`;
     f.onclick = () => go({ v: 'p', id: p.id });
@@ -215,15 +215,21 @@
     const hp = top ? top.p : PROJECTS[0];
     const hd = info[hp.id];
     const hero = el('section', 'hero');
-    hero.style.setProperty('--acc', hp.color);
-    hero.innerHTML = `<div class="in">
-      <div class="kick"><b>${hp.no}</b>${top ? t('fresh') + ' · ' + escHTML(top.r.tag) + ' · ' + ago(top.r.date) : t('hello')}</div>
-      <h1>${escHTML(pname(hp))}</h1><p>${hp.text[L()]}</p><div class="row"></div></div>
-      <div class="pola"><img src="${hp.img}" alt=""><span><b>№ ${hp.no}</b><b>${hd && hd.releases[0] ? escHTML(hd.releases[0].tag) : ''}</b></span></div>`;
-    const row = $('.row', hero);
-    row.append(mainBtn(hp));
-    if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(hp.web); ACC.track('web'); }; row.append(b); }
-    const more = el('button', 'btn', `<span>${t('whatsNew')}</span>`); more.onclick = () => go({ v: 'p', id: hp.id, tab: 'new' }); row.append(more);
+    const drawHero = hp => {
+      const hd = info[hp.id], rel = items.find(x => x.p === hp);
+      hero.style.setProperty('--acc', hp.color);
+      hero.innerHTML = `<img class="bgimg" src="${hp.shot}" alt=""><div class="in">
+        <div class="kick">${rel ? t('fresh') + ' · ' + escHTML(rel.r.tag) + ' · ' + ago(rel.r.date) : escHTML(hp.genre[L()])}</div>
+        <h1>${escHTML(pname(hp))}</h1><p>${hp.text[L()]}</p><div class="row"></div></div>`;
+      const row = $('.row', hero);
+      row.append(mainBtn(hp));
+      if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(hp.web); ACC.track('web'); }; row.append(b); }
+      const more = el('button', 'btn', `<span>${t('whatsNew')}</span>`); more.onclick = () => go({ v: 'p', id: hp.id, tab: 'new' }); row.append(more);
+      const th = el('div', 'thumbs');
+      PROJECTS.forEach(p => { const x = el('button', p === hp ? 'on' : '', `<img src="${p.shot}" alt=""><span>${escHTML(pname(p))}</span>`); x.style.setProperty('--c', p.color); x.onclick = () => { sfx.click(); drawHero(p); }; th.append(x); });
+      hero.append(th);
+    };
+    drawHero(hp);
     w.append(hero);
 
     w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
@@ -306,8 +312,8 @@
     const w = el('div', 'fade'); w.style.setProperty('--acc', p.color);
     const top = el('section', 'pp-top');
     const tag0 = d && d.releases[0] ? escHTML(d.releases[0].tag) : '';
-    top.innerHTML = `<div class="deco">${decoFor(p, tag0)}</div><div class="in"><div class="g">№ ${p.no} · ${p.genre[L()]}</div>${preFor(p, tag0)}<h1>${escHTML(pname(p))}</h1><div class="actions"></div></div>
-      <div class="pola"><i class="pbar"><b></b><b></b><b></b><em>${frameTitle(p)}</em></i><img src="${p.img}" alt=""><span><b>miron1126</b><b>${tag0}</b></span></div>`;
+    top.innerHTML = `<div class="in"><div class="g">№ ${p.no} · ${p.genre[L()]}</div>${preFor(p, tag0)}<h1>${escHTML(pname(p))}</h1><div class="actions"></div></div>
+      <img class="bgimg" src="${p.shot}" alt="">`;
     const act = $('.actions', top);
     act.append(mainBtn(p));
     if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(p.web); ACC.track('web'); }; act.append(b); }
@@ -438,6 +444,8 @@
     else if (cur.v === 'settings') n = renderSettings();
     else if (cur.v === 'me') n = ACC.renderMe();
     else if (cur.v === 'friends') n = ACC.renderFriends();
+    else if (cur.v === 'u') n = (ACC.user && cur.id === ACC.user.id) ? ACC.renderMe() : PROF.view(cur.id);
+    else if (cur.v === 'top') n = PROF.top(cur.tab);
     else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
     else n = renderHome();
     if (!scroll) n.classList.remove('fade');

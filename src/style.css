@@ -62,18 +62,6 @@ h1,h2,h3{margin:0;line-height:1.15}
 .fade{animation:fade .28s ease both}@keyframes fade{from{opacity:0;transform:translateY(6px)}}
 
 /* главная — витрина */
-.hero,.pp-top{position:relative;border-radius:4px;overflow:hidden;min-height:330px;display:grid;grid-template-columns:1fr minmax(280px,41%);align-items:center;gap:10px;box-shadow:var(--sh);
-  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc,var(--rust))}
-.pola{position:relative;margin:26px 26px 26px 0;background:var(--bg);padding:0 0 30px;border:1px solid var(--line);border-radius:4px;transition:transform .35s}
-.pola img{width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:2px;display:block}
-.pola::before{display:none;content:"";position:absolute;left:50%;top:-12px;width:110px;height:26px;margin-left:-55px;background:rgba(232,214,170,.78);box-shadow:0 2px 4px rgba(0,0,0,.2)}
-.pola span{position:absolute;left:14px;right:14px;bottom:7px;font:600 13px var(--mono);color:var(--mute);display:flex;justify-content:space-between}
-.hero:hover .pola,.pp-top:hover .pola{}
-.hero .in{position:relative;z-index:1;padding:34px 36px;max-width:600px;color:var(--ink)}
-.hero .kick{font:700 11.5px var(--mono);color:var(--kraft);display:flex;gap:10px;align-items:center}
-.hero .kick b{background:var(--acc,var(--rust));color:#fff;padding:2px 8px;border-radius:4px;}
-.hero h1{font-size:46px;font-weight:700;margin:10px 0 6px;}
-.hero p{margin:0 0 20px;color:var(--ink2);font-size:15.5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* кнопки */
@@ -131,11 +119,6 @@ h1,h2,h3{margin:0;line-height:1.15}
 .where b{display:block;font-weight:700}.where small{color:var(--mute);font:600 11.5px var(--mono)}
 
 /* страница проекта */
-.pp-top{min-height:300px}
-.pp-top .in{position:relative;z-index:1;padding:28px 32px;color:var(--ink)}
-.pp-top h1{font-size:44px;font-weight:700;}
-.pp-top .g{font:700 12px var(--mono);color:var(--kraft)}
-.pp-top .no{position:absolute;left:32px;top:22px;z-index:1;font:700 13px var(--mono);color:var(--acc);border:2px solid var(--acc);border-radius:4px;padding:3px 10px;background:rgba(14,10,7,.5)}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
 .fact{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
@@ -203,3 +186,25 @@ h1,h2,h3{margin:0;line-height:1.15}
 @media (max-width:1150px){.cols{grid-template-columns:1fr}.where{grid-template-columns:repeat(2,1fr)}.facts{grid-template-columns:repeat(2,1fr)}}
 
 .side .lk.danger:hover{color:#e5765f}.side .lk.danger svg{color:#d0533b}
+
+/* витрина: настоящий кадр игры на всю ширину */
+.hero,.pp-top{position:relative;overflow:hidden;border-radius:6px;background:#000;border:1px solid var(--line);isolation:isolate}
+.hero{min-height:440px;display:flex;flex-direction:column;justify-content:flex-end}
+.pp-top{min-height:340px;display:flex;flex-direction:column;justify-content:flex-end}
+.bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;animation:bgin .6s ease both}
+@keyframes bgin{from{opacity:0}}
+.hero::after,.pp-top::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,10,13,.95) 0%,rgba(8,10,13,.82) 40%,rgba(8,10,13,0) 72%),linear-gradient(0deg,rgba(8,10,13,.85),rgba(8,10,13,0) 45%)}
+.hero .in,.pp-top .in{position:relative;padding:0 36px 26px;max-width:620px;color:#fff}
+.hero .kick{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:6px}
+.hero h1,.pp-top h1{font-size:52px;font-weight:700;line-height:1.05;margin:0 0 10px;color:#fff}
+.hero p{margin:0 0 20px;color:rgba(255,255,255,.78);font-size:15px;max-width:520px}
+.pp-top .g{font-size:13px;font-weight:600;color:var(--acc)}
+.pp-top .in{padding-bottom:30px}
+.hero .btn:not(.main),.pp-top .btn:not(.main){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+.hero .btn:not(.main):hover,.pp-top .btn:not(.main):hover{background:rgba(255,255,255,.18)}
+.thumbs{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:0 36px 22px}
+.thumbs button{position:relative;padding:0;border:0;background:#000;border-radius:4px;overflow:hidden;aspect-ratio:16/9;opacity:.55;transition:opacity .15s,transform .15s;outline:2px solid transparent;outline-offset:2px}
+.thumbs button:hover{opacity:.9}
+.thumbs button.on{opacity:1;outline-color:var(--c)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:0;right:0;bottom:0;padding:10px 7px 4px;font-size:11.5px;font-weight:600;color:#fff;text-align:left;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent)}

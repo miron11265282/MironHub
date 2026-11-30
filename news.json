@@ -1,54 +1,61 @@
 {
-  "items": [
-    {
-      "date": "2026-12-01",
-      "title": "Hub 2.0: новый оверлей",
-      "titleEn": "Hub 2.0: new overlay",
-      "text": "Оверлей заново: игра размыта за матовым стеклом, док снизу, достижения игры, приглашения друзей, браузер, галерея, клипы Shift+F11. Своя клавиша в настройках.",
-      "textEn": "A brand-new overlay: the game blurs behind frosted glass, a dock, game achievements, friend invites, browser, gallery, Shift+F11 clips. Custom key in settings."
-    },
-    {
-      "date": "2026-12-01",
-      "title": "Hub 1.4: оверлей поверх игры",
-      "titleEn": "Hub 1.4: in-game overlay",
-      "text": "Нажми Shift+Tab в игре: время сессии, достижения, друзья, чат, заметки и скриншоты (Shift+F12).",
-      "textEn": "Press Shift+Tab in a game: session time, achievements, friends, chat, notes and screenshots (Shift+F12)."
-    },
-    {
-      "date": "2026-12-01",
-      "title": "Hub 1.3: аккаунты, друзья, сообщения и звонки",
-      "titleEn": "Hub 1.3: accounts, friends, messages and calls",
-      "text": "Профиль с уровнем, 30 достижений, друзья со статусом «играет в…», чат и голосовые звонки прямо в Hub.",
-      "textEn": "A profile with levels, 30 achievements, friends with 'playing…' status, chat and voice calls right in Hub."
-    },
-    {
-      "kind": "blog",
-      "date": "2026-12-01",
-      "title": "Привет! Зачем я сделал Miron Hub",
-      "titleEn": "Hi! Why I made Miron Hub",
-      "text": "Проектов стало шесть, и искать каждый по GitHub неудобно. Теперь всё в одном окне.",
-      "textEn": "There are six projects now, and hunting for each on GitHub is a pain. Now it's all in one window.",
-      "body": "У меня уже шесть проектов: PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess и TechVerse. У каждого свои релизы и сайт, и скачать нужную версию было неудобно.\n\n**Miron Hub** решает это:\n\n- одна кнопка скачивает, обновляет и запускает\n- у каждого проекта своя страница в его стиле\n- новости о релизах приходят сюда\n\nДальше будут аккаунты, достижения как в Steam, друзья, сообщения и звонки. Пишите идеи в [Telegram](https://t.me/miron1126)!",
-      "bodyEn": "I have six projects now: PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess and TechVerse. Each has its own releases and site, so getting the right build was a pain.\n\n**Miron Hub** fixes that:\n\n- one button downloads, updates and launches\n- every project gets a page in its own style\n- release news lands here\n\nNext up: accounts, Steam-like achievements, friends, messages and calls. Send ideas in [Telegram](https://t.me/miron1126)!"
-    },
-    {
-      "date": "2026-12-01",
-      "title": "Miron Hub 1.0 вышел",
-      "titleEn": "Miron Hub 1.0 is out",
-      "text": "Все мои проекты в одном приложении: качай, обновляй и запускай PhoneLogy, Flash Lab 7, TechShop, TechVerse и остальное. Новости о релизах тоже здесь.",
-      "textEn": "All my projects in one app: download, update and launch PhoneLogy, Flash Lab 7, TechShop, TechVerse and more. Release news lives here too.",
-      "url": "https://github.com/miron11265282/MironHub"
-    }
-  ],
-  "soon": [
-    {
-      "no": "07",
-      "title": "Секретный проект",
-      "titleEn": "Secret project",
-      "text": "Папка пока закрыта. Первые кадры появятся здесь.",
-      "textEn": "The folder is still closed. First shots will appear here.",
-      "eta": "2027",
-      "color": "#8f7e6b"
-    }
-  ]
+ "items": [
+  {
+   "date": "2026-12-01",
+   "title": "Hub 2.1: профиль как в Steam",
+   "titleEn": "Hub 2.1: a Steam-like profile",
+   "text": "Фон профиля из кадра твоей игры, рамки за уровень, статус, своя аватарка, витрина, значки, часы по играм, комментарии и таблицы лидеров. На главной теперь настоящие кадры из игр.",
+   "textEn": "Profile background from a shot of your game, level frames, status, own avatar, showcase, badges, hours per game, comments and leaderboards. Home now shows real game shots."
+  },
+  {
+   "date": "2026-12-01",
+   "title": "Hub 2.0: новый оверлей",
+   "titleEn": "Hub 2.0: new overlay",
+   "text": "Оверлей заново: игра размыта за матовым стеклом, док снизу, достижения игры, приглашения друзей, браузер, галерея, клипы Shift+F11. Своя клавиша в настройках.",
+   "textEn": "A brand-new overlay: the game blurs behind frosted glass, a dock, game achievements, friend invites, browser, gallery, Shift+F11 clips. Custom key in settings."
+  },
+  {
+   "date": "2026-12-01",
+   "title": "Hub 1.4: оверлей поверх игры",
+   "titleEn": "Hub 1.4: in-game overlay",
+   "text": "Нажми Shift+Tab в игре: время сессии, достижения, друзья, чат, заметки и скриншоты (Shift+F12).",
+   "textEn": "Press Shift+Tab in a game: session time, achievements, friends, chat, notes and screenshots (Shift+F12)."
+  },
+  {
+   "date": "2026-12-01",
+   "title": "Hub 1.3: аккаунты, друзья, сообщения и звонки",
+   "titleEn": "Hub 1.3: accounts, friends, messages and calls",
+   "text": "Профиль с уровнем, 30 достижений, друзья со статусом «играет в…», чат и голосовые звонки прямо в Hub.",
+   "textEn": "A profile with levels, 30 achievements, friends with 'playing…' status, chat and voice calls right in Hub."
+  },
+  {
+   "kind": "blog",
+   "date": "2026-12-01",
+   "title": "Привет! Зачем я сделал Miron Hub",
+   "titleEn": "Hi! Why I made Miron Hub",
+   "text": "Проектов стало шесть, и искать каждый по GitHub неудобно. Теперь всё в одном окне.",
+   "textEn": "There are six projects now, and hunting for each on GitHub is a pain. Now it's all in one window.",
+   "body": "У меня уже шесть проектов: PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess и TechVerse. У каждого свои релизы и сайт, и скачать нужную версию было неудобно.\n\n**Miron Hub** решает это:\n\n- одна кнопка скачивает, обновляет и запускает\n- у каждого проекта своя страница в его стиле\n- новости о релизах приходят сюда\n\nДальше будут аккаунты, достижения как в Steam, друзья, сообщения и звонки. Пишите идеи в [Telegram](https://t.me/miron1126)!",
+   "bodyEn": "I have six projects now: PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess and TechVerse. Each has its own releases and site, so getting the right build was a pain.\n\n**Miron Hub** fixes that:\n\n- one button downloads, updates and launches\n- every project gets a page in its own style\n- release news lands here\n\nNext up: accounts, Steam-like achievements, friends, messages and calls. Send ideas in [Telegram](https://t.me/miron1126)!"
+  },
+  {
+   "date": "2026-12-01",
+   "title": "Miron Hub 1.0 вышел",
+   "titleEn": "Miron Hub 1.0 is out",
+   "text": "Все мои проекты в одном приложении: качай, обновляй и запускай PhoneLogy, Flash Lab 7, TechShop, TechVerse и остальное. Новости о релизах тоже здесь.",
+   "textEn": "All my projects in one app: download, update and launch PhoneLogy, Flash Lab 7, TechShop, TechVerse and more. Release news lives here too.",
+   "url": "https://github.com/miron11265282/MironHub"
+  }
+ ],
+ "soon": [
+  {
+   "no": "07",
+   "title": "Секретный проект",
+   "titleEn": "Secret project",
+   "text": "Папка пока закрыта. Первые кадры появятся здесь.",
+   "textEn": "The folder is still closed. First shots will appear here.",
+   "eta": "2027",
+   "color": "#8f7e6b"
+  }
+ ]
 }

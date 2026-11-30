@@ -84,6 +84,7 @@
     tg: 'https://t.me/miron1126', gh: GH.slice(0, -1), yt: 'https://www.youtube.com/@Miron11265',
     site: IO, hub: GH + 'MironHub'
   };
+  P.forEach(p => { p.shot = 'img/shots/' + p.id + '.jpg'; });
   const out = { PROJECTS: P, LINKS, HUB_REPO: 'miron11265282/MironHub' };
   if (typeof module !== 'undefined') module.exports = out; else root.HUB = out;
 })(this);

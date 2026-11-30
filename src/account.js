@@ -376,20 +376,7 @@
     if (sqlMissing) w.append(C.el('div', 'empty', t2('Сервер ещё не настроен: нужно выполнить supabase/hub.sql в Supabase.', 'Server is not set up yet: run supabase/hub.sql in Supabase.')));
     else if (!me) renderLogin(w);
     else if (!prof) renderNick(w);
-    else {
-      const x = xp(), l = level(x), pct = Math.min(100, Math.round((x - lvlBase(l)) / (lvlBase(l + 1) - lvlBase(l)) * 100));
-      const head = C.el('section', 'prof');
-      head.innerHTML = `${avatarHTML(prof, 'huge')}<div class="pi"><small>${me.is_anonymous ? t2('аккаунт без почты', 'no-email account') : C.escHTML(me.email || '')}</small><h1>${C.escHTML(prof.nick)}</h1><div class="lvl"><b>${t2('Уровень', 'Level')} ${l}</b><i><s style="width:${pct}%"></s></i><span>${x} XP</span></div></div>`;
-      const acts = C.el('div', 'pa');
-      const ed = C.el('button', 'btn', t2('Изменить', 'Edit')); ed.onclick = () => editProfile();
-      const out = C.el('button', 'btn ghost', t2('Выйти', 'Sign out')); out.onclick = async () => { if (me.is_anonymous && !confirm(t2('Аккаунт без почты нельзя вернуть после выхода. Выйти?', 'A no-email account cannot be restored after signing out. Sign out?'))) return; await sb.auth.signOut(); onLogout(); };
-      acts.append(ed, out); head.append(acts);
-      w.append(head);
-      const play = C.el('div', 'facts');
-      const games = C.PROJECTS.filter(p => C.info[p.id] && C.info[p.id].installed);
-      play.innerHTML = `<div class="fact"><small>${t2('Достижения', 'Achievements')}</small><b>${Object.keys(got).filter(A).length} / ${ACH.length}</b></div><div class="fact"><small>${t2('Наиграно', 'Played')}</small><b>${(totalPlay() / 3600000).toFixed(1)} ${t2('ч', 'h')}</b></div><div class="fact"><small>${t2('Проектов', 'Projects')}</small><b>${games.length}</b></div><div class="fact"><small>${t2('Друзей', 'Friends')}</small><b>${friends.filter(f => f.status === 'accepted').length}</b></div>`;
-      w.append(play);
-    }
+    else { w.append(PROF.view(me.id)); return w; }
     w.append(C.el('div', 'h-sec', `<span class="stamp">${Object.keys(got).filter(A).length}/${ACH.length}</span><h2>${t2('Достижения', 'Achievements')}</h2>`));
     const sorted = [...ACH].sort((a, b) => (got[b[0]] || 0) - (got[a[0]] || 0));
     w.append(achGrid(sorted));
@@ -454,6 +441,7 @@
       const st = on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
       r.innerHTML = `${avatarHTML(p)}<i class="dot ${on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
       r.onclick = () => openChat(f.id);
+      r.querySelector('.ava').onclick = e => { e.stopPropagation(); C.go({ v: 'u', id: f.id }); };
       return r;
     };
     sec(t2('Заявки', 'Requests'), friends.filter(f => f.incoming), f => {
@@ -499,6 +487,7 @@
     const del = C.el('button', 'btn sq ghost', ICON('close')); del.title = t2('Удалить из друзей', 'Remove friend');
     del.onclick = async () => { if (!confirm(t2('Удалить из друзей?', 'Remove this friend?'))) return; await sb.from('hub_friends').delete().or(`and(a.eq.${me.id},b.eq.${chatWith}),and(a.eq.${chatWith},b.eq.${me.id})`); chatWith = null; await loadFriends(); C.refresh(); };
     box.querySelector('.chead').append(invB, callB, del);
+    const hb = box.querySelector('.chead b'); hb.style.cursor = 'pointer'; hb.title = t2('Открыть профиль', 'Open profile'); hb.onclick = () => C.go({ v: 'u', id: chatWith });
     const ms = box.querySelector('.cmsgs');
     let lastDay = '';
     chatMsgs.forEach(m => {
@@ -556,7 +545,7 @@
 
   window.ACC = {
     ovData, quickSend, lastMsgs, call: id => startCall(id),
-    async init(ctx) { C = ctx; day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
+    async init(ctx) { C = ctx; window.PROF && PROF.init(ctx); day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
     chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
     get user() { return me; },
     _: { get sb() { return sb; }, get me() { return me; }, get prof() { return prof; }, set prof(v) { prof = v; }, get got() { return got; }, get friends() { return friends; }, get online() { return online; },

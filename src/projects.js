@@ -22,7 +22,7 @@
       id: 'flashlab', no: '02', name: 'Flash Lab 7', repo: 'miron11265282/FlashLab-Miron1126',
       color: '#3f8fd2', img: 'img/flashlab.jpg', exe: /flash ?lab/i,
       genre: ['Игра · прошивка смартфонов', 'Game · flashing phones'],
-      text: ['Симулятор прошивки и сборки смартфонов: fastboot, загрузчики, кирпичи и их оживление.',
+      text: ['Игра про прошивку и ремонт смартфонов: fastboot, загрузчики, кирпичи и их оживление, 3D-ремонт.',
         'A phone flashing and building simulator: fastboot, bootloaders, bricks and bringing them back.'],
       site: IO + 'FlashLab-Miron1126/',
       assets: {
@@ -69,9 +69,9 @@
     {
       id: 'techverse', no: '06', name: 'TechVerse', repo: 'miron11265282/TechVerse-Miron1126',
       color: '#d4a63a', img: 'img/techverse.jpg', exe: /system ?generator|techverse/i,
-      genre: ['Генератор систем', 'System generator'],
-      text: ['Бывший OS Drop System Generator: собирает вымышленные системы, телефоны и их характеристики.',
-        'Formerly OS Drop System Generator: builds made-up systems, phones and their specs.'],
+      genre: ['Игра · история ОС', 'Game · OS history'],
+      text: ['Фан-игра про историю операционных систем: открывай кейсы с 515 системами от MS-DOS до Windows 11 и Android, запускай их и зарабатывай.',
+        'A fan game about OS history: open cases with 515 systems from MS-DOS to Windows 11 and Android, boot them and earn.'],
       site: IO + 'TechVerse-Miron1126/',
       assets: {
         win: [[/windows-x64\.exe$/i, 'portable'], [/setup-x64\.exe$/i, 'setup']],

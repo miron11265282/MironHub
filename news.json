@@ -2,6 +2,13 @@
   "items": [
     {
       "date": "2026-12-01",
+      "title": "Hub 2.0: новый оверлей",
+      "titleEn": "Hub 2.0: new overlay",
+      "text": "Оверлей заново: игра размыта за матовым стеклом, док снизу, достижения игры, приглашения друзей, браузер, галерея, клипы Shift+F11. Своя клавиша в настройках.",
+      "textEn": "A brand-new overlay: the game blurs behind frosted glass, a dock, game achievements, friend invites, browser, gallery, Shift+F11 clips. Custom key in settings."
+    },
+    {
+      "date": "2026-12-01",
       "title": "Hub 1.4: оверлей поверх игры",
       "titleEn": "Hub 1.4: in-game overlay",
       "text": "Нажми Shift+Tab в игре: время сессии, достижения, друзья, чат, заметки и скриншоты (Shift+F12).",

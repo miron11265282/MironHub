@@ -390,6 +390,23 @@
     tg('splash', L() ? 'Splash screen' : 'Заставка', L() ? 'Logo animation on start' : 'Анимация логотипа при запуске');
     tg('tray', L() ? 'Tray icon' : 'Значок в трее', L() ? 'Closing the window keeps Hub near the clock' : 'Крестик прячет Hub к часам, игры можно запускать оттуда');
     { const b = el('button', 'sw' + (B.settings.overlay !== false ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ overlay: B.settings.overlay === false }); }; s.append(item(L() ? 'In-game overlay (Shift+Tab)' : 'Оверлей в игре (Shift+Tab)', L() ? 'Playtime, achievements, friends and chat on top of the game. Shift+F12 takes a screenshot' : 'Время, достижения, друзья и чат поверх игры. Shift+F12 — скриншот', b)); }
+    {
+      const kb = el('button', 'btn keycap', escHTML(B.settings.ovKey || 'Shift+Tab'));
+      kb.onclick = () => {
+        kb.textContent = L() ? 'Press keys…' : 'Нажми сочетание…'; kb.classList.add('wait');
+        const f = e => {
+          e.preventDefault(); if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+          const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean);
+          let k = e.key.length === 1 ? e.key.toUpperCase() : e.key; if (k === ' ') k = 'Space';
+          if (e.key === 'Escape') { document.removeEventListener('keydown', f, true); refresh(); return; }
+          if (!mods.length && !/^F\d+$/.test(k)) { kb.textContent = L() ? 'Need Ctrl/Alt/Shift or F-key' : 'Нужен Ctrl/Alt/Shift или F-клавиша'; return; }
+          document.removeEventListener('keydown', f, true); setS({ ovKey: [...mods, k].join('+') });
+        };
+        document.addEventListener('keydown', f, true);
+      };
+      s.append(item(L() ? 'Overlay key' : 'Клавиша оверлея', L() ? 'Click and press a combination' : 'Нажми на кнопку и затем сочетание клавиш', kb));
+    }
+    tg('clips', L() ? 'Clips (Shift+F11)' : 'Клипы (Shift+F11)', L() ? 'Keeps the last 30 s of the screen while a game runs. Uses some CPU' : 'Пока идёт игра, Hub держит последние 30 секунд экрана. Немного нагружает компьютер');
     if (B.os !== 'linux') tg('autostart', L() ? 'Start with system' : 'Автозапуск', L() ? 'Hub starts hidden in the tray' : 'Hub стартует вместе с системой, тихо в трее');
     const cu = el('button', 'btn', t('check')); cu.onclick = () => hub.checkHub();
     s.append(item(t('hubUpd'), `${t('ver')} ${escHTML(B.version)} · ${t('sysinfo')}: ${B.os} ${B.arch || ''}`, cu));
@@ -473,6 +490,24 @@
     });
     $('.brand').onclick = () => ACC.track('logo');
     hub.on('ovReq', () => hub.ovData(ACC.ovData()));
+    // клипы: два рекордера со сдвигом 15 с, каждый перезапускается раз в 30 с → всегда есть 15–30 с последних кадров
+    let clipStream = null, recs = [], clipT = null;
+    const newRec = () => { const r = { mr: new MediaRecorder(clipStream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 6e6 }), chunks: [], t0: Date.now() }; r.mr.ondataavailable = e => e.data.size && r.chunks.push(e.data); r.mr.start(1000); return r; };
+    hub.on('clip', async c => {
+      if (c.save) {
+        const r = recs.slice().sort((a, b) => a.t0 - b.t0)[0]; if (!r) return;
+        r.mr.requestData(); await new Promise(res => setTimeout(res, 300));
+        const blob = new Blob(r.chunks, { type: 'video/webm' });
+        hub.clipSave(await blob.arrayBuffer()); sfx.done(); return;
+      }
+      if (!c.on) { clearInterval(clipT); recs.forEach(r => { try { r.mr.stop(); } catch {} }); recs = []; if (clipStream) clipStream.getTracks().forEach(t => t.stop()); clipStream = null; return; }
+      try {
+        clipStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: c.id, maxWidth: c.w, maxHeight: c.h, maxFrameRate: 30 } } });
+        recs = [newRec()];
+        setTimeout(() => { if (clipStream) recs.push(newRec()); }, 15000);
+        clipT = setInterval(() => { const old = recs.find(r => Date.now() - r.t0 > 30000); if (old) { try { old.mr.stop(); } catch {} recs = recs.filter(r => r !== old).concat(newRec()); } }, 1000);
+      } catch (e) { toast(L() ? 'Clips: no screen access' : 'Клипы: нет доступа к экрану'); }
+    });
     hub.on('ovAct', async x => {
       if (x.kind === 'send') { await ACC.quickSend(x.to, x.body); hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } }); }
       if (x.kind === 'thread') hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } });

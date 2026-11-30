@@ -38,6 +38,8 @@ Windows может показать «Windows защитила ваш компь
 - **Play in browser** for PhoneLogy and TechShop
 - Dark and light themes, Russian and English; updates itself
 
+<p align="center"><img src=".github/media/overlay.jpg" width="92%" alt="overlay"></p>
+
 <p align="center"><img src=".github/media/skins.jpg" width="92%" alt="skins"></p>
 
 <p align="center"><img src=".github/media/project.jpg" width="49%"> <img src=".github/media/news.jpg" width="49%"></p>

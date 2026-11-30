@@ -279,7 +279,7 @@ ipcMain.handle('settings', (_, s) => {
   if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark';
   if ('autostart' in s) applyAutostart();
   if ('tray' in s || 'lang' in s) makeTray();
-  if ('overlay' in s || 'ovKey' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }
+  if ('overlay' in s || 'ovKey' in s || 'clips' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }
   return state.settings;
 });
 ipcMain.handle('seen', (_, id, tag) => { state.seen[id] = tag; saveState(); });
@@ -309,9 +309,10 @@ let overlay = null, keysOn = false;
 function hotkeys() {
   const want = running.size > 0 && state.settings.overlay !== false;
   if (want && !keysOn) {
-    keysOn = globalShortcut.register(state.settings.ovKey || 'Shift+Tab', toggleOverlay);
+    try { keysOn = globalShortcut.register(state.settings.ovKey || 'Shift+Tab', toggleOverlay); } catch { keysOn = globalShortcut.register('Shift+Tab', toggleOverlay); }
     globalShortcut.register('Shift+F12', shot);
-  } else if (!want && keysOn) { globalShortcut.unregisterAll(); keysOn = false; }
+    if (state.settings.clips) { globalShortcut.register('Shift+F11', saveClip); clipCtl(true); }
+  } else if (!want && keysOn) { clipCtl(false); globalShortcut.unregisterAll(); keysOn = false; }
 }
 function gameStats(id) {
   // игры могут писать свои достижения и статистику в общий файл
@@ -342,9 +343,17 @@ function toggleOverlay() {
     overlay.webContents.once('did-finish-load', () => openOverlay(d));
   } else openOverlay(d);
 }
-function openOverlay(d) {
+async function grabScreen(d, w) {
+  try {
+    const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: w, height: Math.round(w * d.size.height / d.size.width) } });
+    const s = src.find(x => String(x.display_id) === String(d.id)) || src[0];
+    return s ? s.thumbnail : null;
+  } catch { return null; }
+}
+async function openOverlay(d) {
   overlay.setBounds(d.bounds);
-  overlay.webContents.send('ov', { ...ovPayload(), hub: null });
+  const img = await grabScreen(d, 960);
+  overlay.webContents.send('ov', { ...ovPayload(), hub: null, bg: img ? img.toDataURL() : null, key: state.settings.ovKey || 'Shift+Tab', clips: !!state.settings.clips });
   if (win) win.webContents.send('ovReq');
   overlay.show(); overlay.focus();
 }
@@ -375,6 +384,40 @@ async function shot() {
 ipcMain.handle('ovShot', () => shot());
 ipcMain.handle('ovShots', () => shell.openPath(path.join(app.getPath('pictures'), 'Miron Hub')));
 app.on('will-quit', () => globalShortcut.unregisterAll());
+
+// ---------- клипы: последние ~30 секунд экрана (по желанию, выключено по умолчанию) ----------
+async function clipCtl(on) {
+  if (!win) return;
+  if (!on) return win.webContents.send('clip', { on: false });
+  const d = screen.getPrimaryDisplay();
+  const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => []);
+  const s = src.find(x => String(x.display_id) === String(d.id)) || src[0];
+  if (s) win.webContents.send('clip', { on: true, id: s.id, w: Math.min(1920, d.size.width * d.scaleFactor), h: Math.min(1080, d.size.height * d.scaleFactor) });
+}
+function saveClip() { if (win) win.webContents.send('clip', { save: true }); }
+ipcMain.handle('clipSave', async (_, buf) => {
+  const dir = path.join(app.getPath('videos'), 'Miron Hub');
+  await fsp.mkdir(dir, { recursive: true });
+  const game = [...running.keys()][0] || 'hub';
+  const f = path.join(dir, `${game}-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}.webm`);
+  await fsp.writeFile(f, Buffer.from(buf));
+  if (overlay) overlay.webContents.send('ovClip', f);
+  try { new Notification({ title: 'Miron Hub', body: (state.settings.lang === 'en' ? 'Clip saved' : 'Клип сохранён') + ': ' + path.basename(f) }).show(); } catch {}
+  return f;
+});
+ipcMain.handle('ovClip', () => saveClip());
+ipcMain.handle('ovStats', () => ovPayload());
+ipcMain.handle('ovGallery', async () => {
+  const out = [];
+  for (const [kind, dir] of [['shot', path.join(app.getPath('pictures'), 'Miron Hub')], ['clip', path.join(app.getPath('videos'), 'Miron Hub')]]) {
+    let list = []; try { list = await fsp.readdir(dir); } catch {}
+    for (const f of list) { if (!/\.(png|webm)$/i.test(f)) continue; const p = path.join(dir, f); try { const st = await fsp.stat(p); out.push({ kind, path: p, url: require('url').pathToFileURL(p).href, t: st.mtimeMs, name: f }); } catch {} }
+  }
+  return out.sort((a, b) => b.t - a.t).slice(0, 12);
+});
+ipcMain.handle('ovOpenFile', (_, p) => { if (typeof p === 'string' && /Miron Hub/.test(p)) shell.openPath(p); });
+ipcMain.handle('ovClips', () => shell.openPath(path.join(app.getPath('videos'), 'Miron Hub')));
+ipcMain.handle('ovLaunch', (_, id) => { try { launch(id); return true; } catch { return false; } });
 
 // ---------- обновление самого лаунчера ----------
 let updater = null;
@@ -444,7 +487,7 @@ app.on('second-instance', showWin);
 app.whenReady().then(() => {
   loadState();
   // микрофон только для звонков, остальное запрещено
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(perm === 'media' && (!details.mediaTypes || details.mediaTypes.every(t => t === 'audio')) || perm === 'notifications'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb((perm === 'media' || perm === 'notifications' || perm === 'display-capture') && /^file:/.test(wc.getURL())));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media' || perm === 'notifications');
   createWindow();
   makeTray();

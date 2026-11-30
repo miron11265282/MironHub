@@ -100,3 +100,15 @@
 .cbtn{width:54px;height:54px;border-radius:50%;border:0;font-size:22px;color:#fff;background:#3a2e24}
 .cbtn.ok{background:#2f9a5a}.cbtn.no{background:#d0433b}.cbtn.mute.off{background:#6b5f54;opacity:.7}
 .cin2 .btn.main{min-width:0;width:54px;flex:none}
+
+.msg2.invite{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,var(--card2)),var(--card2));border-color:color-mix(in srgb,var(--c) 50%,var(--line))}
+.msg2.invite p{display:flex;align-items:center;gap:12px}
+.msg2.invite img{width:48px;height:48px;border-radius:10px;object-fit:cover;object-position:75% 60%}
+.msg2.invite span{display:flex;flex-direction:column;line-height:1.25}.msg2.invite small{text-align:left;font-family:Nunito}
+.msg2.invite .btn.main{min-width:0;height:36px;font-size:14px}
+.chead{position:relative}
+.invmenu{position:absolute;right:110px;top:56px;z-index:5;display:grid;gap:4px;padding:6px;background:var(--card2);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--sh)}
+.invmenu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--ink);font:800 14px Nunito;padding:6px 12px 6px 6px;border-radius:10px;text-align:left}
+.invmenu button:hover{background:var(--card)}
+.invmenu img{width:30px;height:30px;border-radius:8px;object-fit:cover;object-position:75% 60%}
+.btn.keycap{font-family:var(--mono);font-size:13px;min-width:150px;justify-content:center}.btn.keycap.wait{border-color:var(--rust);color:var(--rust2)}

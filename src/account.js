@@ -479,16 +479,27 @@
     const on = online[chatWith];
     box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
     const callB = C.el('button', 'btn sq', '📞'); callB.title = t2('Позвонить', 'Call'); callB.onclick = () => startCall(chatWith);
+    const invB = C.el('button', 'btn sq', '🎮'); invB.title = t2('Позвать в игру', 'Invite to a game');
+    invB.onclick = () => {
+      const menu = C.el('div', 'invmenu');
+      C.PROJECTS.filter(p => !p.mobile).forEach(p => { const x = C.el('button', '', `<img src="${p.img}" alt="">${C.escHTML(p.name)}`); x.onclick = async () => { menu.remove(); await quickSend(chatWith, '🎮 invite:' + p.id); openChat(chatWith); }; menu.append(x); });
+      invB.after(menu); setTimeout(() => document.addEventListener('click', function f(e) { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', f); } }), 0);
+    };
     const del = C.el('button', 'btn sq ghost', '✕'); del.title = t2('Удалить из друзей', 'Remove friend');
     del.onclick = async () => { if (!confirm(t2('Удалить из друзей?', 'Remove this friend?'))) return; await sb.from('hub_friends').delete().or(`and(a.eq.${me.id},b.eq.${chatWith}),and(a.eq.${chatWith},b.eq.${me.id})`); chatWith = null; await loadFriends(); C.refresh(); };
-    box.querySelector('.chead').append(callB, del);
+    box.querySelector('.chead').append(invB, callB, del);
     const ms = box.querySelector('.cmsgs');
     let lastDay = '';
     chatMsgs.forEach(m => {
       const d = new Date(m.created_at), day = d.toLocaleDateString(L() ? 'en-GB' : 'ru-RU');
       if (day !== lastDay) { ms.append(C.el('div', 'cday', day)); lastDay = day; }
-      const b = C.el('div', 'msg2 ' + (m.from_id === me.id ? 'mine' : ''), `<p></p><small>${d.toLocaleTimeString(L() ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })}</small>`);
-      b.querySelector('p').textContent = m.body;
+      const iv = /^🎮 invite:([a-z]+)$/.exec(m.body), ip = iv && C.P(iv[1]);
+      const b = C.el('div', 'msg2 ' + (m.from_id === me.id ? 'mine' : '') + (ip ? ' invite' : ''), `<p></p><small>${d.toLocaleTimeString(L() ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })}</small>`);
+      if (ip) {
+        b.style.setProperty('--c', ip.color);
+        b.querySelector('p').innerHTML = `<img src="${ip.img}" alt=""><span><b>${m.from_id === me.id ? t2('Ты позвал в ', 'You invited to ') : t2('Зовёт в ', 'Invites you to ')}${C.escHTML(ip.name)}</b><small>${t2('приглашение в игру', 'game invite')}</small></span>`;
+        if (m.from_id !== me.id) { const pb = C.el('button', 'btn main', '▶ ' + t2('Играть', 'Play')); pb.onclick = () => C.go({ v: 'p', id: ip.id }); b.querySelector('p').append(pb); }
+      } else b.querySelector('p').textContent = m.body;
       ms.append(b);
     });
     if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Напиши первым 👋', 'Say hi first 👋')));
@@ -518,7 +529,8 @@
     const per = {};
     for (const p of C.PROJECTS) { const a = A('play_' + p.id); if (a) per[p.id] = { icon: a[1], name: L() ? a[3] : a[2], desc: L() ? a[5] : a[4], got: !!got[a[0]] }; }
     const next = ACH.filter(a => !got[a[0]] && !a[7]).slice(0, 4).map(a => ({ icon: a[1], name: L() ? a[3] : a[2], desc: L() ? a[5] : a[4], xp: a[6] }));
-    return { me: prof ? { nick: prof.nick, avatar: prof.avatar, color: prof.color, level: l, xp: x, next: lvlBase(l + 1), base: lvlBase(l) } : null, friends: fr, recent, per, next, got: Object.keys(got).filter(A).length, total: ACH.length };
+    const all = ACH.map(a => ({ id: a[0], icon: a[7] && !got[a[0]] ? '?' : a[1], name: a[7] && !got[a[0]] ? (L() ? 'Hidden' : 'Скрытое') : (L() ? a[3] : a[2]), desc: a[7] && !got[a[0]] ? '…' : (L() ? a[5] : a[4]), got: !!got[a[0]] }));
+    return { all, me: prof ? { nick: prof.nick, avatar: prof.avatar, color: prof.color, level: l, xp: x, next: lvlBase(l + 1), base: lvlBase(l) } : null, friends: fr, recent, per, next, got: Object.keys(got).filter(A).length, total: ACH.length };
   }
   async function quickSend(to, body) {
     if (!me || !body) return;

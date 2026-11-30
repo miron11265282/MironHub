@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('hub', {
   launch: call('launch'), locate: call('locate'), uninstall: call('uninstall'), folder: call('folder'), open: call('open'),
   settings: call('settings'), seen: call('seen'), pickDir: call('pickDir'), win: call('win'),
   checkHub: call('checkHub'), hubRestart: call('hubRestart'), notify: call('notify'), focus: call('focus'),
-  ovClose: call('ovClose'), ovOpenHub: call('ovOpenHub'), ovShot: call('ovShot'), ovShots: call('ovShots'),
+  ovClose: call('ovClose'), ovOpenHub: call('ovOpenHub'), ovShot: call('ovShot'), ovShots: call('ovShots'), ovClip: call('ovClip'), ovClips: call('ovClips'), clipSave: call('clipSave'), ovLaunch: call('ovLaunch'), ovStats: call('ovStats'), ovGallery: call('ovGallery'), ovOpenFile: call('ovOpenFile'),
   ovData: d => ipcRenderer.send('ovData', d), ovAct: a => ipcRenderer.send('ovAct', a),
-  on: (ch, fn) => { if (['progress', 'running', 'hub', 'max', 'ov', 'ovHub', 'ovHide', 'ovShot', 'ovReq', 'ovAct'].includes(ch)) ipcRenderer.on(ch, (_, d) => fn(d)); }
+  on: (ch, fn) => { if (['progress', 'running', 'hub', 'max', 'ov', 'ovHub', 'ovHide', 'ovShot', 'ovReq', 'ovAct', 'clip', 'ovClip'].includes(ch)) ipcRenderer.on(ch, (_, d) => fn(d)); }
 });

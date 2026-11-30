@@ -1,5 +1,5 @@
 // Miron Hub — главный процесс
-const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -14,7 +14,8 @@ const P = id => PROJECTS.find(p => p.id === id);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
-let state = { installed: {}, settings: { lang: 'ru', theme: 'dark', dir: '' }, seen: {} };
+let state = { installed: {}, settings: { lang: 'ru', theme: 'dark', dir: '', tray: true, autostart: false, sound: true, splash: true }, seen: {} };
+let tray = null, quitting = false;
 const running = new Map();
 const busy = new Map();
 
@@ -210,6 +211,7 @@ async function install(id) {
     if (prev && prev.dir && prev.dir !== dir && prev.dir.startsWith(libDir())) fsp.rm(prev.dir, { recursive: true, force: true }).catch(() => {});
     state.installed[id] = { tag: a.tag, exec, kind: a.kind, dir: a.kind === 'setup' ? (exec ? path.dirname(exec) : null) : dir, at: Date.now(), size: a.size, play: prev ? prev.play || 0 : 0 };
     saveState();
+    makeTray();
   } finally {
     busy.delete(id);
     send('progress', { id, done: true });
@@ -270,7 +272,13 @@ ipcMain.handle('locate', async (_, id) => {
 ipcMain.handle('uninstall', async (_, id) => { await uninstall(id); return true; });
 ipcMain.handle('folder', (_, id) => { const it = state.installed[id]; shell.openPath(it && it.dir && fs.existsSync(it.dir) ? it.dir : libDir()); });
 ipcMain.handle('open', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
-ipcMain.handle('settings', (_, s) => { state.settings = { ...state.settings, ...s }; saveState(); if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark'; return state.settings; });
+ipcMain.handle('settings', (_, s) => {
+  state.settings = { ...state.settings, ...s }; saveState();
+  if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark';
+  if ('autostart' in s) applyAutostart();
+  if ('tray' in s || 'lang' in s) makeTray();
+  return state.settings;
+});
 ipcMain.handle('seen', (_, id, tag) => { state.seen[id] = tag; saveState(); });
 ipcMain.handle('pickDir', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
@@ -280,6 +288,7 @@ ipcMain.handle('pickDir', async () => {
 ipcMain.handle('win', (_, a) => {
   if (!win) return;
   if (a === 'min') win.minimize();
+  else if (a === 'quit') { quitting = true; app.quit(); }
   else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
   else if (a === 'close') win.close();
 });
@@ -314,7 +323,8 @@ function createWindow() {
     title: 'Miron Hub', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
+  win.on('close', e => { if (!quitting && state.settings.tray && tray) { e.preventDefault(); win.hide(); } });
   win.on('maximize', () => send('max', true));
   win.on('unmaximize', () => send('max', false));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -322,10 +332,38 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function applyAutostart() {
+  if (OS === 'linux' || !app.isPackaged) return;
+  try { app.setLoginItemSettings({ openAtLogin: !!state.settings.autostart, args: ['--hidden'] }); } catch {}
+}
+function makeTray() {
+  if (!state.settings.tray) { if (tray) { tray.destroy(); tray = null; } return; }
+  const ru = state.settings.lang !== 'en';
+  if (!tray) {
+    const img = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: OS === 'mac' ? 18 : 32, height: OS === 'mac' ? 18 : 32 });
+    tray = new Tray(img);
+    tray.setToolTip('Miron Hub');
+    tray.on('click', showWin);
+  }
+  const games = PROJECTS.filter(p => state.installed[p.id] && state.installed[p.id].exec).map(p => ({
+    label: (ru ? '▶ ' : '▶ ') + p.name, click: () => { try { launch(p.id); } catch { showWin(); } }
+  }));
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: ru ? 'Открыть Miron Hub' : 'Open Miron Hub', click: showWin },
+    { type: 'separator' },
+    ...(games.length ? games : [{ label: ru ? 'Пока ничего не установлено' : 'Nothing installed yet', enabled: false }]),
+    { type: 'separator' },
+    { label: ru ? 'Выход' : 'Quit', click: () => { quitting = true; app.quit(); } }
+  ]));
+}
+app.on('before-quit', () => { quitting = true; });
+app.on('second-instance', showWin);
 app.whenReady().then(() => {
   loadState();
   createWindow();
+  makeTray();
+  applyAutostart();
   setTimeout(() => checkHub(false), 4000);
 });
 app.on('window-all-closed', () => app.quit());

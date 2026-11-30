@@ -1,12 +1,33 @@
 {
   "items": [
     {
+      "kind": "blog",
+      "date": "2026-12-01",
+      "title": "Привет! Зачем я сделал Miron Hub",
+      "titleEn": "Hi! Why I made Miron Hub",
+      "text": "Проектов стало шесть, и искать каждый по GitHub неудобно. Теперь всё в одном окне.",
+      "textEn": "There are six projects now, and hunting for each on GitHub is a pain. Now it's all in one window.",
+      "body": "У меня уже шесть проектов: PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess и TechVerse. У каждого свои релизы и сайт, и скачать нужную версию было неудобно.\n\n**Miron Hub** решает это:\n\n- одна кнопка скачивает, обновляет и запускает\n- у каждого проекта своя страница в его стиле\n- новости о релизах приходят сюда\n\nДальше будут аккаунты, достижения как в Steam, друзья, сообщения и звонки. Пишите идеи в [Telegram](https://t.me/miron1126)!",
+      "bodyEn": "I have six projects now: PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess and TechVerse. Each has its own releases and site, so getting the right build was a pain.\n\n**Miron Hub** fixes that:\n\n- one button downloads, updates and launches\n- every project gets a page in its own style\n- release news lands here\n\nNext up: accounts, Steam-like achievements, friends, messages and calls. Send ideas in [Telegram](https://t.me/miron1126)!"
+    },
+    {
       "date": "2026-12-01",
       "title": "Miron Hub 1.0 вышел",
       "titleEn": "Miron Hub 1.0 is out",
       "text": "Все мои проекты в одном приложении: качай, обновляй и запускай PhoneLogy, Flash Lab 7, TechShop, TechVerse и остальное. Новости о релизах тоже здесь.",
       "textEn": "All my projects in one app: download, update and launch PhoneLogy, Flash Lab 7, TechShop, TechVerse and more. Release news lives here too.",
       "url": "https://github.com/miron11265282/MironHub"
+    }
+  ],
+  "soon": [
+    {
+      "no": "07",
+      "title": "Секретный проект",
+      "titleEn": "Secret project",
+      "text": "Папка пока закрыта. Первые кадры появятся здесь.",
+      "textEn": "The folder is still closed. First shots will appear here.",
+      "eta": "2027",
+      "color": "#8f7e6b"
     }
   ]
 }

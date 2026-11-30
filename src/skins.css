@@ -139,3 +139,51 @@ body:not([data-skin]) #view,body[data-skin=""] #view{background:radial-gradient(
 .folder[data-skin=mess] .bd h3{text-transform:lowercase}
 .folder[data-skin=mess],.folder[data-skin=techverse]{border-radius:0 0 0 0}
 .folder[data-skin=mess] .shot,.folder[data-skin=techverse] .shot{border-radius:0}
+
+/* ============ заставка ============ */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(60% 60% at 50% 45%,#2a1a10,#0e0a07);cursor:pointer;transition:opacity .55s,transform .55s}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.sp-in{text-align:center}
+.sp-logo{width:150px;height:150px;overflow:visible}
+.sp-box{fill:#c4552d;transform-origin:512px 512px;animation:spBox .7s cubic-bezier(.2,1.4,.4,1) both}
+.sp-dash{fill:none;stroke:#fff;stroke-opacity:.3;stroke-width:18;stroke-dasharray:40 46;animation:spDash 2.2s linear .3s both}
+.sp-dots circle{fill:#fff8ec;transform-origin:512px 512px;opacity:0;animation:spDot .35s ease-out both}
+.sp-dots circle:nth-child(1){animation-delay:.45s}.sp-dots circle:nth-child(2){animation-delay:.55s}.sp-dots circle:nth-child(3){animation-delay:.65s}
+.sp-dots circle:nth-child(4){animation-delay:.75s}.sp-dots circle:nth-child(5){animation-delay:.85s}.sp-dots circle:nth-child(6){animation-delay:.95s}
+.sp-dots{transform-origin:512px 512px;animation:spSpin 2.4s ease-in-out .9s both}
+.sp-m{fill:#fff8ec;stroke:#fff8ec;stroke-width:6;stroke-dasharray:2600;animation:spM 1s ease .35s both}
+.sp-in h1{margin:22px 0 6px;font-size:40px;font-weight:900;color:#f6ecdd;letter-spacing:-.5px;animation:spUp .6s ease .9s both}
+.sp-in h1 span{color:#e0703f}
+.sp-in p{margin:0;font:600 12px var(--mono);color:#8f7e6b;letter-spacing:.5px;animation:spUp .6s ease 1.15s both}
+@keyframes spBox{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+@keyframes spDash{from{stroke-dashoffset:600}}
+@keyframes spDot{from{opacity:0;transform:scale(0)}to{opacity:1}}
+@keyframes spSpin{to{transform:rotate(60deg)}}
+@keyframes spM{from{stroke-dashoffset:2600;fill-opacity:0}60%{fill-opacity:0}to{stroke-dashoffset:0;fill-opacity:1}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}}
+
+/* ============ появление карточек, параллакс ============ */
+.fade .grid .folder{animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i,0) * 55ms + 80ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.fade .news .ni{animation:fade .4s ease both}
+.fade .news .ni:nth-child(2){animation-delay:.06s}.fade .news .ni:nth-child(3){animation-delay:.12s}.fade .news .ni:nth-child(4){animation-delay:.18s}
+.hero .pola,.pp-top .pola{translate:calc(var(--mx,0) * -14px) calc(var(--my,0) * -10px)}
+.hero .in,.pp-top .in{translate:calc(var(--mx,0) * 6px) calc(var(--my,0) * 4px);transition:translate .2s}
+.btn.main:not([disabled])::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:shine 4.5s ease-in-out 1.5s infinite}
+@keyframes shine{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.pl{transition:background .15s,color .15s,padding .2s}
+.pl:hover{padding-left:14px}
+
+/* ============ витрина «Скоро» ============ */
+.soonf .shot.q{display:grid;place-items:center;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 12px,transparent 12px 24px),var(--card2);border:2px dashed var(--line2)}
+.soonf .shot.q b{font:900 64px Nunito;color:var(--line2)}
+.soonf .shot.q img{filter:blur(6px) saturate(.6);opacity:.7}
+.soonf.idea .shot.q b{color:var(--rust)}
+.soonf{opacity:.9}.soonf:hover{opacity:1}
+
+/* ============ дев-блог ============ */
+.ni.blog{border-style:solid;border-color:var(--line);border-left:4px solid var(--rust);background:linear-gradient(90deg,color-mix(in srgb,var(--rust) 8%,var(--card)),var(--card))}
+.ni.blog h3::after{content:" ›";color:var(--rust2)}
+.ni.blog.open h3::after{content:" ⌄"}
+.ni.blog.open p{-webkit-line-clamp:unset}
+.ni .more{margin-top:10px;border-top:1px dashed var(--line2);padding-top:6px;cursor:text}

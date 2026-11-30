@@ -134,20 +134,21 @@
     refresh();
     const r = await hub.install(p.id);
     delete prog[p.id];
-    if (r.err) { if (r.err !== 'cancel') toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); }
+    if (r.err) { if (r.err !== 'cancel') { sfx.err(); toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); } }
     else {
       info[p.id] = r.ok;
       const k = info[p.id].installed && info[p.id].installed.kind;
       if (k === 'dmg') toast(t('dmg'));
       else if (k === 'setup' && !info[p.id].installed.exec) toast(t('setupDone'));
       else toast(`${pname(p)} — ${t('done')}`);
+      sfx.done();
     }
     await load(p.id).catch(() => {});
     refresh();
   }
   async function doLaunch(p) {
     const r = await hub.launch(p.id);
-    if (r.err) toast(r.err === 'missing' ? t('missing') : t('noExec'));
+    if (r.err) { sfx.err(); toast(r.err === 'missing' ? t('missing') : t('noExec')); } else sfx.launch();
   }
 
   // ---------- главная ----------
@@ -188,10 +189,15 @@
   let hubNews = null;
   function hubNewsItems() {
     if (!hubNews || !Array.isArray(hubNews.items)) return [];
-    return hubNews.items.slice(0, 5).map(x => {
-      const n = el('div', 'ni hub compact');
-      n.innerHTML = `<div><div class="meta"><b>Miron Hub</b><span>${escHTML(x.date || '')}</span></div><h3>${escHTML((L() && x.titleEn) || x.title || '')}</h3><p>${escHTML((L() && x.textEn) || x.text || '')}</p></div>`;
-      if (x.url && /^https:/.test(x.url)) n.onclick = () => hub.open(x.url);
+    return hubNews.items.slice(0, 8).map(x => {
+      const blog = x.kind === 'blog';
+      const n = el('div', 'ni hub compact' + (blog ? ' blog' : ''));
+      n.innerHTML = `<div><div class="meta"><b>${blog ? (L() ? 'Dev blog · miron1126' : 'Дев-блог · miron1126') : 'Miron Hub'}</b><span>${escHTML(x.date || '')}</span></div><h3>${escHTML((L() && x.titleEn) || x.title || '')}</h3><p>${escHTML((L() && x.textEn) || x.text || '')}</p></div>`;
+      const body = (L() && x.bodyEn) || x.body;
+      if (body) {
+        const more = el('div', 'md more'); more.hidden = true; more.append(renderMD(body)); n.firstChild.append(more);
+        n.onclick = e => { if (e.target.closest('a')) return; more.hidden = !more.hidden; n.classList.toggle('open', !more.hidden); };
+      } else if (x.url && /^https:/.test(x.url)) n.onclick = () => hub.open(x.url);
       return n;
     });
   }
@@ -215,7 +221,20 @@
     w.append(hero);
 
     w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
-    const g = el('div', 'grid'); PROJECTS.forEach(p => g.append(folder(p))); w.append(g);
+    const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
+    const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '07', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
+    w.append(el('div', 'h-sec', `<span class="stamp">${L() ? 'SOON' : 'СКОРО'}</span><h2>${L() ? 'Coming soon' : 'Скоро'}</h2>`));
+    const sg = el('div', 'grid soon');
+    soon.forEach((x, i) => {
+      const c = el('div', 'folder soonf'); c.dataset.no = x.no || '··'; c.style.setProperty('--acc', /^#[0-9a-f]{3,8}$/i.test(x.color || '') ? x.color : '#8f7e6b'); c.style.setProperty('--i', i);
+      c.innerHTML = `<div class="shot q">${x.img && /^https:/.test(x.img) ? `<img src="${escHTML(x.img)}" alt="">` : '<b>?</b>'}<span class="badge">${escHTML((L() && x.etaEn) || x.eta || (L() ? 'soon' : 'скоро'))}</span></div><div class="bd"><h3>${escHTML((L() && x.titleEn) || x.title || '')}</h3><div class="g">${escHTML((L() && x.textEn) || x.text || '')}</div></div>`;
+      c.onclick = () => hub.open(x.url && /^https:/.test(x.url) ? x.url : LINKS.tg);
+      sg.append(c);
+    });
+    const idea = el('div', 'folder soonf idea'); idea.dataset.no = '+'; idea.style.setProperty('--acc', '#e0703f');
+    idea.innerHTML = `<div class="shot q"><b>+</b></div><div class="bd"><h3>${L() ? 'Your idea' : 'Твоя идея'}</h3><div class="g">${L() ? 'Suggest the next project in Telegram' : 'Предложи следующий проект в Telegram'}</div></div>`;
+    idea.onclick = () => hub.open(LINKS.tg); sg.append(idea);
+    w.append(sg);
 
     w.append(el('div', 'h-sec', `<span class="stamp">NEW</span><h2>${t('latest')}</h2><a data-go2="news">${t('allNews')}</a>`));
     const nw = el('div', 'news');
@@ -360,6 +379,11 @@
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
     s.append(item(t('hide'), t('hideS'), sw));
+    const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
+    tg('sound', L() ? 'Sounds' : 'Звуки', L() ? 'Clicks, launch and download sounds' : 'Клики, звук запуска и загрузки');
+    tg('splash', L() ? 'Splash screen' : 'Заставка', L() ? 'Logo animation on start' : 'Анимация логотипа при запуске');
+    tg('tray', L() ? 'Tray icon' : 'Значок в трее', L() ? 'Closing the window keeps Hub near the clock' : 'Крестик прячет Hub к часам, игры можно запускать оттуда');
+    if (B.os !== 'linux') tg('autostart', L() ? 'Start with system' : 'Автозапуск', L() ? 'Hub starts hidden in the tray' : 'Hub стартует вместе с системой, тихо в трее');
     const cu = el('button', 'btn', t('check')); cu.onclick = () => hub.checkHub();
     s.append(item(t('hubUpd'), `${t('ver')} ${escHTML(B.version)} · ${t('sysinfo')}: ${B.os} ${B.arch || ''}`, cu));
     const gh = el('button', 'btn', `${ico('gh')}<span>MironHub</span>`); gh.onclick = () => hub.open(LINKS.hub);
@@ -367,7 +391,7 @@
     w.append(s);
     return w;
   }
-  async function setS(o) { B.settings = await hub.settings(o); applyS(); refresh(); }
+  async function setS(o) { B.settings = await hub.settings(o); sfx.set(B.settings.sound !== false); applyS(); refresh(); }
   function applyS() {
     document.documentElement.dataset.l = B.settings.lang;
     document.documentElement.dataset.theme = B.settings.theme;
@@ -376,7 +400,7 @@
   }
 
   // ---------- навигация ----------
-  function go(c) { cur = c; refresh(true); }
+  function go(c) { sfx.nav(); cur = c; refresh(true); }
   function refresh(scroll) {
     const y = view.scrollTop;
     view.innerHTML = '';
@@ -396,10 +420,27 @@
     $$(`.btn.main[data-pid="${id}"]`).forEach(b => b.replaceWith(mainBtn(P(id))));
   }
 
+  // ---------- заставка ----------
+  function splash() {
+    const s = $('#splash');
+    if (!s) return;
+    if (B.settings.splash === false) { s.remove(); return; }
+    s.hidden = false; sfx.boot();
+    const bye = () => { s.classList.add('out'); setTimeout(() => s.remove(), 600); };
+    s.onclick = bye; setTimeout(bye, 2300);
+  }
+
   // ---------- старт ----------
   async function start() {
     B = await hub.boot();
+    sfx.set(B.settings.sound !== false);
+    splash();
     $('#ver').textContent = 'v' + B.version;
+    // звуки на наведение и клик
+    document.addEventListener('pointerover', e => { const x = e.target.closest('.btn,.pl,.nav,.folder,.ni,.social button,.where button,.lk,.ver,.seg button'); if (x && !x.contains(e.relatedTarget)) sfx.hover(); });
+    document.addEventListener('click', e => { if (e.target.closest('button.btn,.seg button,.social button,.where button,.lk')) sfx.click(); }, true);
+    // параллакс витрины
+    view.addEventListener('pointermove', e => { const h = e.target.closest('.hero,.pp-top'); if (!h) return; const r = h.getBoundingClientRect(); h.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); h.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
     applyS();
     $$('[data-go]').forEach(a => a.onclick = () => go({ v: a.dataset.go }));
     $$('[data-url]').forEach(b => b.onclick = () => hub.open(LINKS[b.dataset.url]));

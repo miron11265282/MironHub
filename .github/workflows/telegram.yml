@@ -1,0 +1,35 @@
+name: Telegram
+
+# Пост о новом релизе Hub в Telegram-канал.
+# Нужны секреты репозитория: TG_BOT_TOKEN (от @BotFather) и TG_CHAT_ID (например @miron1126 или -100…).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send
+        env:
+          TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          CHAT: ${{ secrets.TG_CHAT_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "Нет TG_BOT_TOKEN / TG_CHAT_ID — пропускаю"; exit 0; fi
+          gh api repos/${{ github.repository }}/releases/latest > rel.json
+          TAG=$(jq -r .tag_name rel.json)
+          URL=$(jq -r .html_url rel.json)
+          HEAD=$(jq -r '.items[0].title' news.json)
+          BODY=$(jq -r '.items[0].text' news.json | head -c 2500)
+          TEXT=$(printf '%s\n\n%s\n\nСкачать %s: %s\nВ браузере и на Android: https://miron11265282.github.io/MironHub/' "$HEAD" "$BODY" "$TAG" "$URL")
+          curl -sS --fail -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}" -d disable_web_page_preview=true > /dev/null
+          echo "Отправлено: $TAG"

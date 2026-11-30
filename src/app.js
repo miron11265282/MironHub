@@ -38,6 +38,7 @@
     refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], store: ['Награды', 'Rewards'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
   let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
+  const WEB = () => B.os === 'web';
   const L = () => (B.settings.lang === 'en' ? 1 : 0);
   const t = k => (T[k] ? T[k][L()] : k);
   const pname = p => (L() && p.nameEn) || p.name;
@@ -103,7 +104,7 @@
       a.onclick = () => go({ v: 'p', id: p.id });
       box.append(a);
     }
-    if (window.LCH) LCH.rail(box);
+    if (window.LCH && !WEB()) LCH.rail(box);
     $$('.nav').forEach(n => n.classList.toggle('on', n.dataset.go === cur.v));
     $('#newsDot').hidden = !PROJECTS.some(p => isNew(p, info[p.id]));
     const ed = $('#ecoDot'); if (ed) ed.hidden = !(window.ECO && ECO.dailyReady());
@@ -132,7 +133,7 @@
     if (d.running) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t('running')}</span>`; b.disabled = true; return b; }
     if (hasUpd(d)) { b.innerHTML = `${ico('up')}<span>${t('update')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
     if (d.installed && d.installed.exec) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t(p.id === 'mess' || p.id === 'techverse' ? 'open' : 'play')}</span>`; b.onclick = () => doLaunch(p); return b; }
-    if (d.asset) { b.innerHTML = `${ico('dl')}<span>${t('install')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
+    if (d.asset) { b.innerHTML = `${ico('dl')}<span>${WEB() ? (L() ? 'Download' : 'Скачать') : t('install')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
     if (p.mobile) { b.innerHTML = `${ico('phone')}<span>${t('phoneOnly')}</span>`; b.onclick = () => go({ v: 'p', id: p.id }); return b; }
     b.innerHTML = `<span>${d.err && /404/.test(d.err) ? t('private') : t('noBuild')}</span>`; b.disabled = true; b.style.minWidth = 'auto';
     return b;
@@ -142,7 +143,7 @@
     refresh();
     const wasInst = !!(info[p.id] && info[p.id].installed);
     const r = await hub.install(p.id);
-    delete prog[p.id];
+    delete prog[p.id]; dlFun();
     if (r.err) { if (r.err !== 'cancel') { sfx.err(); toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); } }
     else {
       info[p.id] = r.ok;
@@ -199,14 +200,14 @@
   let hubNews = null;
   function hubNewsItems() {
     if (!hubNews || !Array.isArray(hubNews.items)) return [];
-    return hubNews.items.slice(0, 8).map(x => {
+    return hubNews.items.slice(0, 20).map(x => {
       const blog = x.kind === 'blog';
       const n = el('div', 'ni hub compact' + (blog ? ' blog' : ''));
       n.innerHTML = `<div><div class="meta"><b>${blog ? (L() ? 'Dev blog · miron1126' : 'Дев-блог · miron1126') : 'Miron Hub'}</b><span>${escHTML(x.date || '')}</span></div><h3>${escHTML((L() && x.titleEn) || x.title || '')}</h3><p>${escHTML((L() && x.textEn) || x.text || '')}</p></div>`;
       const body = (L() && x.bodyEn) || x.body;
       if (body) {
         const more = el('div', 'md more'); more.hidden = true; more.append(renderMD(body)); n.firstChild.append(more);
-        n.onclick = e => { if (e.target.closest('a')) return; more.hidden = !more.hidden; n.classList.toggle('open', !more.hidden); if (!more.hidden) ACC.track('blog'); };
+        n.onclick = e => { if (e.target.closest('a,.blogbar')) return; more.hidden = !more.hidden; n.classList.toggle('open', !more.hidden); if (!more.hidden) { ACC.track('blog'); if (blog && !n._bb && window.FUN) { n._bb = 1; FUN.blog(more, ('blog:' + (x.id || x.date + ' ' + x.title)).slice(0, 80)); } } };
       } else if (x.url && /^https:/.test(x.url)) n.onclick = () => hub.open(x.url);
       return n;
     });
@@ -238,7 +239,7 @@
 
     w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
     const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
-    if (window.LCH) LCH.section(w);
+    if (window.LCH && !WEB()) LCH.section(w);
     const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '07', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
     w.append(el('div', 'h-sec', `<span class="stamp">${L() ? 'SOON' : 'СКОРО'}</span><h2>${L() ? 'Coming soon' : 'Скоро'}</h2>`));
     const sg = el('div', 'grid soon');
@@ -394,6 +395,13 @@
     const s = el('div', 'set');
     s.append(item(t('lang'), 'Русский / English', seg([['ru', 'RU'], ['en', 'EN']], B.settings.lang, v => setS({ lang: v }))));
     VIS.settings(s, item, seg, setS, el);
+    if (WEB()) {
+      const sw = el('button', 'sw' + (B.settings.sound !== false ? ' on' : '')); sw.onclick = () => { sfx.toggle(); setS({ sound: B.settings.sound === false }); }; s.append(item(L() ? 'Sounds' : 'Звуки', '', sw));
+      const bb = el('button', 'btn', `${ICON('flag')}<span>${L() ? 'Report' : 'Написать'}</span>`); bb.onclick = () => LCH.bug(); s.append(item(L() ? 'Report a bug' : 'Сообщить об ошибке', '', bb));
+      const dl = el('button', 'btn main', `${ico('dl')}<span>${L() ? 'Download' : 'Скачать'}</span>`); dl.onclick = () => hub.open('https://github.com/miron11265282/MironHub/releases/latest');
+      s.append(item(L() ? 'Hub for Windows' : 'Hub для Windows', L() ? 'Install games in one click, overlay, clips and cloud saves' : 'Установка игр в один клик, оверлей, клипы и облачные сохранения', dl));
+      w.append(s); return w;
+    }
     const ch = el('button', 'btn', t('change')); ch.onclick = async () => { const d = await hub.pickDir(); if (d) { B.lib = d; refresh(); } };
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
     LCH.settings(s, item, seg, setS, el, B);
@@ -464,6 +472,7 @@
     renderRail();
   }
   // во время загрузки обновляем только кнопки, не всю страницу
+  function dlFun() { if (window.FUN) FUN.dlCard(Object.values(prog).some(x => x.phase === 'dl' || x.phase === 'queue')); }
   function patchButtons(id) {
     $$(`.btn.main[data-pid="${id}"]`).forEach(b => b.replaceWith(mainBtn(P(id))));
   }
@@ -494,8 +503,8 @@
     $$('[data-url]').forEach(b => b.onclick = () => hub.open(LINKS[b.dataset.url]));
     $$('[data-w]').forEach(b => b.onclick = () => hub.win(b.dataset.w));
     hub.on('progress', d => {
-      if (d.done) { delete prog[d.id]; return; }
-      prog[d.id] = d; patchButtons(d.id);
+      if (d.done) { delete prog[d.id]; dlFun(); return; }
+      prog[d.id] = d; patchButtons(d.id); dlFun();
     });
     hub.on('running', async d => { if (String(d.id).startsWith('c_')) { await LCH.loadCustom(); if (!d.on) ACC.track('stop'); return refresh(); } if (info[d.id]) info[d.id].running = d.on; if (!d.on) { await load(d.id).catch(() => {}); ACC.track('stop'); ACC.checkAll(); } refresh(); });
     hub.on('hub', d => {
@@ -532,6 +541,7 @@
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
+    if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();
     refresh(true);

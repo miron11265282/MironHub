@@ -58,6 +58,13 @@
     ['card_mess', 'image', 'Коллекция mess', 'mess set', 'Собери значок из карточек miron1126mess', 'Craft the miron1126mess card badge', 40],
     ['card_techverse', 'image', 'Коллекция TechVerse', 'TechVerse set', 'Собери значок из карточек TechVerse', 'Craft the TechVerse card badge', 40],
     ['cloud1', 'cloud', 'Облако', 'Cloud', 'Сохрани игру в облако', 'Upload a save to the cloud', 20],
+    ['mini1', 'pad', 'Пока качается', 'While it downloads', 'Сыграй в мини-игру', 'Play the mini-game', 10],
+    ['mini30', 'pad', 'Сортировщик', 'Sorter', 'Набери 30 очков в мини-игре', 'Score 30 in the mini-game', 30],
+    ['blog_like', 'star', 'Читатель', 'Reader', 'Поставь лайк посту в дев-блоге', 'Like a dev blog post', 10],
+    ['blog_com', 'note', 'Голос из зала', 'From the crowd', 'Оставь комментарий в дев-блоге', 'Comment on a dev blog post', 15],
+    ['konami', 'pad', '1998', '1998', 'Введи старый код из приставок', 'Enter the old console code', 30, 1],
+    ['num1126', 'star', 'Свой номер', 'The number', 'Набери на клавиатуре число автора', 'Type the author number', 20, 1],
+    ['time1126', 'clock', 'Точно в срок', 'Right on time', 'Открой Hub в 11:26', 'Open Hub at 11:26', 30, 1],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];

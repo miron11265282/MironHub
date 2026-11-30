@@ -260,3 +260,50 @@ body.compact .thumbs{gap:6px;padding-bottom:14px}
 .cgrm svg{width:16px;height:16px}
 .folder.cgadd{cursor:pointer;border-style:dashed}
 .cgmini{width:34px;height:34px;border-radius:4px;display:grid;place-items:center;background:var(--bg2,rgba(127,127,127,.15));font-weight:700;flex:none}
+
+/* 2.6 мини-игра, блог, пасхалки */
+#dlfun{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:10px 10px 10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#dlfun b{display:block;font-size:14px}
+#dlfun small{color:var(--mute);font-size:12px}
+#dlfun .sq svg{width:14px;height:14px}
+.auth.mg{width:min(520px,94vw)}
+.mg canvas{display:block;width:100%;border:1px solid var(--line);border-radius:4px;cursor:none;touch-action:none}
+.mgbar{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin:8px 0 12px}
+.blogbar{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);cursor:default}
+.blogbar>.btn.lkb{padding:6px 12px;min-height:0}
+.blogbar .lkb svg{width:16px;height:16px}
+.blogbar .lkb.on{color:var(--rust);border-color:var(--rust)}
+.blogbar .lkb.on svg{fill:currentColor}
+.blogbar .cnt{margin-left:12px;color:var(--mute);font-size:13px}
+.bcl{display:grid;gap:10px;margin:12px 0}
+.bc{display:flex;gap:10px;align-items:flex-start}
+.bc>div{flex:1;min-width:0}
+.bc b{font-size:13px;margin-right:8px}
+.bc small{color:var(--mute);font-size:12px}
+.bc p{margin:2px 0 0;font-size:14px;word-wrap:break-word}
+.bc .ava{width:28px;height:28px;font-size:14px}
+.bc .sq{opacity:.5}.bc .sq:hover{opacity:1}
+.bc .sq svg{width:14px;height:14px}
+.bcf{display:flex;gap:8px}
+.bcf input{flex:1;width:auto}
+.bcf .btn{width:56px;flex:none}
+body.egg-retro{filter:contrast(1.1) saturate(.6) sepia(.25);font-family:"Courier New",monospace}
+body.egg-retro .btn,body.egg-retro .folder,body.egg-retro .box{border-radius:0}
+
+/* веб-версия и телефон */
+html.web #bar .wc,html.web #bar{-webkit-app-region:no-drag}
+html.web #bar .wc{display:none}
+@media (max-width:760px){
+  body{grid-template:44px 1fr 58px/1fr;grid-template-areas:"bar" "view" "rail"}
+  #rail{flex-direction:row;justify-content:space-around;align-items:center;padding:4px;border-right:0;border-top:1px solid var(--line);overflow:hidden;background:var(--bg2)}
+  #rail .cap,#rail #plist,#rail .grow,#rail .social,#rail #radio,#rail #accBox{display:none}
+  #rail .nav{flex-direction:column;gap:2px;font-size:10px;padding:4px 6px;position:relative}
+  #rail .nav svg{width:20px;height:20px}
+  #view{padding:14px 12px 30px}
+  .hero{min-height:300px}.hero h1,.pp-top h1{font-size:32px}
+  .thumbs{grid-template-columns:repeat(3,1fr);padding:0 12px 12px}
+  .grid{grid-template-columns:1fr;gap:14px}
+  .ni{grid-template-columns:1fr}
+  .where,.facts{grid-template-columns:1fr 1fr}
+  #dlfun{left:10px;right:10px;bottom:68px}
+}

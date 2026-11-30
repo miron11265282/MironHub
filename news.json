@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Hub 2.6: Hub в браузере и на Android, мини-игра, комментарии в блоге",
+   "titleEn": "Hub 2.6: Hub in the browser and on Android, mini-game, blog comments",
+   "text": "Hub теперь открывается в браузере и ставится на Android как приложение: новости, друзья, чат, награды и профиль те же. Пока качается игра, можно разложить детали в мини-игре. Под постами дев-блога появились лайки и комментарии. И пара пасхалок для тех, кто ищет.",
+   "textEn": "Hub now opens in the browser and installs on Android as an app, with the same news, friends, chat, rewards and profile. While a game downloads, sort parts in a mini-game. Dev blog posts get likes and comments. And a couple of easter eggs for those who look."
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.5: свои игры, облачные сохранения, проверка файлов",
    "titleEn": "Hub 2.5: own games, cloud saves, file check",
    "text": "Добавляй в Hub любые игры с компьютера: время, запуск и оверлей работают и для них. Сохранения игр можно держать в облаке, файлы проверять и чинить. Загрузки встают в очередь, скорость можно ограничить. Ошибку можно отправить прямо из настроек.",

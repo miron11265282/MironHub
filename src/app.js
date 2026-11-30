@@ -13,7 +13,7 @@
     all: ['Все проекты', 'All projects'], latest: ['Свежее', 'Latest'], allNews: ['Все новости →', 'All news →'],
     where: ['Где меня найти', 'Find me'], install: ['Скачать', 'Install'], update: ['Обновить', 'Update'], play: ['Играть', 'Play'],
     open: ['Открыть', 'Open'], running: ['Запущено', 'Running'], dl: ['Загрузка', 'Downloading'], inst: ['Установка…', 'Installing…'],
-    setup: ['Идёт установщик…', 'Installer is running…'], cancel: ['Отмена', 'Cancel'], web: ['В браузере', 'In browser'],
+    setup: ['Идёт установщик…', 'Installer is running…'], cancel: ['Отмена', 'Cancel'], queue: ['В очереди', 'Queued'], verify: ['Проверить файлы', 'Verify files'], saves: ['Сохранения в облаке', 'Cloud saves'], web: ['В браузере', 'In browser'],
     site: ['Сайт', 'Website'], folder: ['Папка', 'Folder'], remove: ['Удалить', 'Remove'], whatsNew: ['Что нового', "What's new"],
     versions: ['Версии', 'Versions'], about: ['О проекте', 'About'], installed: ['Установлено', 'Installed'], available: ['Доступно', 'Available'],
     size: ['Размер', 'Size'], played: ['Наиграно', 'Played'], stars: ['Звёзды', 'Stars'], notInst: ['не установлено', 'not installed'],
@@ -103,6 +103,7 @@
       a.onclick = () => go({ v: 'p', id: p.id });
       box.append(a);
     }
+    if (window.LCH) LCH.rail(box);
     $$('.nav').forEach(n => n.classList.toggle('on', n.dataset.go === cur.v));
     $('#newsDot').hidden = !PROJECTS.some(p => isNew(p, info[p.id]));
     const ed = $('#ecoDot'); if (ed) ed.hidden = !(window.ECO && ECO.dailyReady());
@@ -123,7 +124,8 @@
         const pct = pr.total ? Math.min(100, Math.round(pr.got / pr.total * 100)) : 0;
         b.innerHTML = `<i class="bar" style="width:${pct}%"></i><span>${t('dl')} ${pct}%</span><small>${pr.speed ? mb(pr.speed) + '/s' : ''}</small>`;
         b.title = t('cancel'); b.onclick = () => hub.cancel(p.id);
-      } else { b.innerHTML = `<span>${t(pr.phase === 'setup' ? 'setup' : 'inst')}</span>`; b.disabled = true; }
+      } else if (pr.phase === 'queue') { b.innerHTML = `<span>${t('queue')}</span><small>${t('cancel')}</small>`; b.onclick = () => hub.cancel(p.id); }
+      else { b.innerHTML = `<span>${t(pr.phase === 'setup' ? 'setup' : 'inst')}</span>`; b.disabled = true; }
       return b;
     }
     if (!d) { b.innerHTML = `<span>${t('loading')}</span>`; b.disabled = true; return b; }
@@ -236,6 +238,7 @@
 
     w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
     const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
+    if (window.LCH) LCH.section(w);
     const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '07', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
     w.append(el('div', 'h-sec', `<span class="stamp">${L() ? 'SOON' : 'СКОРО'}</span><h2>${L() ? 'Coming soon' : 'Скоро'}</h2>`));
     const sg = el('div', 'grid soon');
@@ -367,6 +370,8 @@
       const mg = el('div', 'box', `<h4>${t('manage')}</h4>`);
       const add = (i, n, fn, cls) => { const x = el('a', 'lk' + (cls ? ' ' + cls : ''), `${ico(i)}<span>${n}</span>`); x.onclick = fn; mg.append(x); };
       if (d.installed) add('folder', t('folder'), () => hub.folder(id));
+      if (d.installed) add('check', t('verify'), () => LCH.verify(id, pname(P(id))));
+      if (d.installed) add('cloud', t('saves'), () => LCH.saves(id, pname(P(id))));
       add('link', t('locate'), async () => { if (await hub.locate(id)) { await load(id); refresh(); } });
       if (d.installed) add('trash', t('remove'), async () => { if (confirm(t('sure'))) { await hub.uninstall(id); await load(id); refresh(); } }, 'danger');
       side.append(mg);
@@ -391,6 +396,7 @@
     VIS.settings(s, item, seg, setS, el);
     const ch = el('button', 'btn', t('change')); ch.onclick = async () => { const d = await hub.pickDir(); if (d) { B.lib = d; refresh(); } };
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
+    LCH.settings(s, item, seg, setS, el, B);
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
     s.append(item(t('hide'), t('hideS'), sw));
     const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
@@ -491,7 +497,7 @@
       if (d.done) { delete prog[d.id]; return; }
       prog[d.id] = d; patchButtons(d.id);
     });
-    hub.on('running', async d => { if (info[d.id]) info[d.id].running = d.on; if (!d.on) { await load(d.id).catch(() => {}); ACC.track('stop'); ACC.checkAll(); } refresh(); });
+    hub.on('running', async d => { if (String(d.id).startsWith('c_')) { await LCH.loadCustom(); if (!d.on) ACC.track('stop'); return refresh(); } if (info[d.id]) info[d.id].running = d.on; if (!d.on) { await load(d.id).catch(() => {}); ACC.track('stop'); ACC.checkAll(); } refresh(); });
     hub.on('hub', d => {
       const u = $('#hubUpd');
       if (d.st === 'latest') return toast(t('hubLatest'));
@@ -526,6 +532,8 @@
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
+    LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
+    await LCH.loadCustom();
     refresh(true);
     hub.hubNews().then(n => { hubNews = n; if (cur.v === 'home' || cur.v === 'news') refresh(); }).catch(() => {});
     // первым делом ставим «прочитано» для тех, кого ещё не видели — чтобы точка не горела у всех при первом запуске

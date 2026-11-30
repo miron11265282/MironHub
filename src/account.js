@@ -57,6 +57,8 @@
     ['card_numerology', 'image', 'Коллекция Нумерологии', 'Numerology set', 'Собери значок из карточек Нумерологии', 'Craft the Numerology card badge', 40],
     ['card_mess', 'image', 'Коллекция mess', 'mess set', 'Собери значок из карточек miron1126mess', 'Craft the miron1126mess card badge', 40],
     ['card_techverse', 'image', 'Коллекция TechVerse', 'TechVerse set', 'Собери значок из карточек TechVerse', 'Craft the TechVerse card badge', 40],
+    ['cloud1', 'cloud', 'Облако', 'Cloud', 'Сохрани игру в облако', 'Upload a save to the cloud', 20],
+    ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
   const A = id => ACH.find(a => a[0] === id);

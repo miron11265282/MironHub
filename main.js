@@ -108,6 +108,8 @@ async function download(id, url, dest, size) {
     if (done) break;
     got += value.length;
     if (!f.write(Buffer.from(value))) await new Promise(res => f.once('drain', res));
+    const lim = Number(state.settings.speedLimit) || 0; // МБ/с
+    if (lim > 0) { const need = got / (lim * 1048576) * 1000 - (Date.now() - t0); if (need > 5) await new Promise(r => setTimeout(r, Math.min(need, 2000))); }
     const now = Date.now();
     if (now - last > 120) { last = now; progress(id, { ...job, phase: 'dl', got, total, speed: got / Math.max(1, (now - t0) / 1000) }); }
   }
@@ -172,7 +174,18 @@ function waitExit(cmd, args = []) {
   });
 }
 
-async function install(id) {
+// очередь: одна загрузка за раз, остальные ждут
+let installChain = Promise.resolve(), queued = 0;
+function install(id) {
+  if (busy.has(id)) return Promise.resolve();
+  const job = { phase: 'queue' }; busy.set(id, job);
+  if (queued > 0) progress(id, job);
+  queued++;
+  const run = installChain.then(() => { busy.delete(id); if (job.cancel) { send('progress', { id, done: true }); throw new Error('cancel'); } return doInstall(id); });
+  installChain = run.catch(() => {}).then(() => { queued--; });
+  return run;
+}
+async function doInstall(id) {
   const p = P(id);
   if (busy.has(id)) return;
   const info = await projectInfo(id);
@@ -209,7 +222,8 @@ async function install(id) {
     if (!exec && a.kind !== 'dmg' && a.kind !== 'setup') throw new Error('no-exec');
     // старая версия в нашей папке больше не нужна
     if (prev && prev.dir && prev.dir !== dir && prev.dir.startsWith(libDir())) fsp.rm(prev.dir, { recursive: true, force: true }).catch(() => {});
-    state.installed[id] = { tag: a.tag, exec, kind: a.kind, dir: a.kind === 'setup' ? (exec ? path.dirname(exec) : null) : dir, at: Date.now(), size: a.size, play: prev ? prev.play || 0 : 0 };
+    state.installed[id] = { tag: a.tag, exec, kind: a.kind, dir: a.kind === 'setup' ? (exec ? path.dirname(exec) : null) : dir, at: Date.now(), size: a.size, play: prev ? prev.play || 0 : 0, last: prev && prev.last, saves: prev && prev.saves };
+    if (a.kind !== 'setup' && a.kind !== 'dmg') state.installed[id].manifest = await manifest(dir).catch(() => null);
     saveState();
     makeTray();
   } finally {
@@ -217,6 +231,70 @@ async function install(id) {
     send('progress', { id, done: true });
   }
   return projectInfo(id);
+}
+
+// ---------- проверка файлов ----------
+async function manifest(dir) {
+  const out = {}; let n = 0;
+  const go = async (d, rel) => {
+    let list = []; try { list = await fsp.readdir(d, { withFileTypes: true }); } catch { return; }
+    for (const e of list) {
+      if (++n > 30000) return;
+      const f = path.join(d, e.name), r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) await go(f, r); else { try { out[r] = (await fsp.stat(f)).size; } catch {} }
+    }
+  };
+  await go(dir, '');
+  return out;
+}
+async function verify(id) {
+  const it = state.installed[id];
+  if (!it) return { err: 'not-installed' };
+  if (it.exec && !fs.existsSync(it.exec)) return { ok: false, missing: [path.basename(it.exec)], changed: [] };
+  if (!it.manifest || !it.dir) return { ok: true, light: true };
+  const now = await manifest(it.dir), missing = [], changed = [];
+  for (const [k, v] of Object.entries(it.manifest)) { if (!(k in now)) missing.push(k); else if (now[k] !== v) changed.push(k); }
+  return { ok: !missing.length && !changed.length, missing: missing.slice(0, 50), changed: changed.slice(0, 50), total: Object.keys(it.manifest).length };
+}
+
+// ---------- свои игры ----------
+function addCustom(o) {
+  const id = 'c_' + Date.now().toString(36);
+  state.custom = state.custom || [];
+  state.custom.push({ id, name: String(o.name || 'Game').slice(0, 40), img: typeof o.img === 'string' && o.img.startsWith('data:image/') && o.img.length < 600000 ? o.img : null });
+  state.installed[id] = { tag: '', exec: o.exec, kind: 'custom', dir: path.dirname(o.exec), at: Date.now(), play: 0 };
+  saveState(); makeTray();
+  return id;
+}
+
+// ---------- облачные сохранения: упаковать / распаковать папку ----------
+const SAVE_GUESS = { phonelogy: ['PhoneLogy', 'phonelogy-desktop'], flashlab: ['FlashLab', 'Flash Lab 7'], techverse: ['TechVerse'], mess: ['miron1126mess'] };
+function saveDir(id) {
+  const it = state.installed[id] || {};
+  if (it.saves && fs.existsSync(it.saves)) return it.saves;
+  for (const n of SAVE_GUESS[id] || []) { const d = path.join(app.getPath('appData'), n); if (fs.existsSync(d)) return d; }
+  return null;
+}
+async function packSaves(id) {
+  const dir = saveDir(id); if (!dir) return { err: 'no-dir' };
+  if (running.has(id)) return { err: 'running' };
+  const zip = path.join(app.getPath('temp'), 'mironhub-save-' + id + '.zip');
+  await fsp.rm(zip, { force: true });
+  if (OS === 'win') await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Compress-Archive -Path '${dir.replace(/'/g, "''")}\*' -DestinationPath '${zip.replace(/'/g, "''")}' -Force`]);
+  else if (OS === 'mac') await run('ditto', ['-c', '-k', '--sequesterRsrc', dir, zip]);
+  else await run('zip', ['-rq', zip, '.'], { cwd: dir });
+  const buf = await fsp.readFile(zip); await fsp.rm(zip, { force: true });
+  if (buf.length > 50 * 1048576) return { err: 'too-big', size: buf.length };
+  return { buf, dir };
+}
+async function unpackSaves(id, buf) {
+  const dir = saveDir(id) || path.join(app.getPath('appData'), (SAVE_GUESS[id] || [id])[0]);
+  if (running.has(id)) return { err: 'running' };
+  if (fs.existsSync(dir)) await fsp.cp(dir, dir + '.bak-' + new Date().toISOString().slice(0, 10), { recursive: true, force: true }).catch(() => {});
+  const zip = path.join(app.getPath('temp'), 'mironhub-restore-' + id + '.zip');
+  await fsp.writeFile(zip, Buffer.from(buf));
+  await unzip(zip, dir); await fsp.rm(zip, { force: true });
+  return { ok: true, dir };
 }
 
 function launch(id) {
@@ -262,6 +340,24 @@ ipcMain.handle('hubNews', async (_, force) => {
   try { return await ghJSON(`https://raw.githubusercontent.com/${HUB_REPO}/main/news.json`, 30 * 60e3, force); } catch { return null; }
 });
 ipcMain.handle('install', async (_, id) => { try { return { ok: await install(id) }; } catch (e) { return { err: String(e.message || e) }; } });
+ipcMain.handle('verify', (_, id) => verify(id));
+ipcMain.handle('custom', async (_, op, o) => {
+  if (op === 'list') return (state.custom || []).map(c => ({ ...c, play: (state.installed[c.id] || {}).play || 0, last: (state.installed[c.id] || {}).last, running: running.has(c.id) }));
+  if (op === 'pick') { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: OS === 'win' ? [{ name: 'Games', extensions: ['exe', 'lnk', 'bat'] }] : [] }); return r.canceled ? null : r.filePaths[0]; }
+  if (op === 'add' && o && typeof o.exec === 'string' && fs.existsSync(o.exec)) return addCustom(o);
+  if (op === 'remove' && o && /^c_\w+$/.test(o)) { state.custom = (state.custom || []).filter(c => c.id !== o); delete state.installed[o]; saveState(); makeTray(); return true; }
+  return null;
+});
+ipcMain.handle('saves', async (_, op, id, buf) => {
+  try {
+    if (op === 'where') return saveDir(id);
+    if (op === 'pick') { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); if (r.canceled) return null; state.installed[id] = state.installed[id] || {}; state.installed[id].saves = r.filePaths[0]; saveState(); return r.filePaths[0]; }
+    if (op === 'pack') return await packSaves(id);
+    if (op === 'unpack') return await unpackSaves(id, buf);
+  } catch (e) { return { err: String(e.message || e) }; }
+  return null;
+});
+ipcMain.handle('sysinfo', () => ({ os: OS, arch: ARCH, version: app.getVersion(), electron: process.versions.electron, osv: require('os').release(), mem: Math.round(require('os').totalmem() / 1073741824) + ' GB', cpu: (require('os').cpus()[0] || {}).model }));
 ipcMain.handle('cancel', (_, id) => { const j = busy.get(id); if (j) j.cancel = true; });
 ipcMain.handle('launch', (_, id) => { try { launch(id); return { ok: 1 }; } catch (e) { return { err: String(e.message || e) }; } });
 ipcMain.handle('locate', async (_, id) => {
@@ -320,8 +416,9 @@ function gameStats(id) {
 }
 function ovPayload() {
   const games = [...running.keys()].map(id => {
-    const p = P(id), it = state.installed[id] || {};
-    return { id, name: p.name, color: p.color, no: p.no, img: p.shot || p.img, session: Date.now() - (sessions.get(id) || Date.now()), total: (it.play || 0) + (Date.now() - (sessions.get(id) || Date.now())), last: it.last, tag: it.tag, stats: gameStats(id) };
+    const c = (state.custom || []).find(z => z.id === id);
+    const p = P(id) || { name: c ? c.name : id, color: '#8b949e', no: '', img: c && c.img }, it = state.installed[id] || {};
+    return { id, name: p.name, color: p.color, no: p.no, img: p.shot || p.img || '', session: Date.now() - (sessions.get(id) || Date.now()), total: (it.play || 0) + (Date.now() - (sessions.get(id) || Date.now())), last: it.last, tag: it.tag, stats: gameStats(id) };
   });
   return { games, lang: state.settings.lang, shots: path.join(app.getPath('pictures'), 'Miron Hub') };
 }

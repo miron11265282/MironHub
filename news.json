@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Hub 2.5: свои игры, облачные сохранения, проверка файлов",
+   "titleEn": "Hub 2.5: own games, cloud saves, file check",
+   "text": "Добавляй в Hub любые игры с компьютера: время, запуск и оверлей работают и для них. Сохранения игр можно держать в облаке, файлы проверять и чинить. Загрузки встают в очередь, скорость можно ограничить. Ошибку можно отправить прямо из настроек.",
+   "textEn": "Add any game from your computer: playtime, launching and the overlay work for it too. Keep game saves in the cloud, verify and repair files. Downloads queue up and the speed can be limited. Report bugs right from settings."
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.4: темы, обои и радио",
    "titleEn": "Hub 2.4: themes, wallpapers and radio",
    "text": "Шесть тем, живые обои из кадров игр или дорожек платы, компактный режим, четыре звуковых пакета и радио PhoneLogy на 54 песни прямо в Hub. Аватарки можно ставить анимированные (GIF).",

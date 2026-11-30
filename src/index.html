@@ -2,11 +2,12 @@
 <html lang="ru" data-l="ru" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src https: wss:; media-src 'self' blob: mediastream:">
 <title>Miron Hub</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="acc.css">
 </head>
 <body>
 <header id="bar">
@@ -19,8 +20,10 @@
   </div>
 </header>
 <nav id="rail">
+  <div id="accBox"></div>
   <a data-go="home" class="nav"><svg><use href="#i-home"/></svg><span data-t="home"></span></a>
   <a data-go="news" class="nav"><svg><use href="#i-news"/></svg><span data-t="news"></span><i id="newsDot" hidden></i></a>
+  <a data-go="friends" class="nav"><svg><use href="#i-friends"/></svg><span data-t="friends"></span><em id="frBadge" hidden></em></a>
   <div class="cap" data-t="projects"></div>
   <div id="plist"></div>
   <div class="grow"></div>
@@ -63,11 +66,14 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></symbol>
   <symbol id="i-min" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-max" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.3 3.6 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.2"/></symbol>
 </svg>
 <script src="projects.js"></script>
 <script src="md.js"></script>
 <script src="sfx.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

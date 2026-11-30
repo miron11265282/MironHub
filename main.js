@@ -1,5 +1,5 @@
 // Miron Hub — главный процесс
-const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage, session, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -293,6 +293,12 @@ ipcMain.handle('win', (_, a) => {
   else if (a === 'close') win.close();
 });
 ipcMain.handle('checkHub', () => checkHub(true));
+ipcMain.handle('notify', (_, title, body) => {
+  if (win && win.isVisible() && win.isFocused()) return;
+  try { const n = new Notification({ title: String(title).slice(0, 80), body: String(body).slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', showWin); n.show(); } catch {}
+  if (win && OS === 'win') win.flashFrame(true);
+});
+ipcMain.handle('focus', () => showWin());
 
 // ---------- обновление самого лаунчера ----------
 let updater = null;
@@ -361,6 +367,9 @@ app.on('before-quit', () => { quitting = true; });
 app.on('second-instance', showWin);
 app.whenReady().then(() => {
   loadState();
+  // микрофон только для звонков, остальное запрещено
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(perm === 'media' && (!details.mediaTypes || details.mediaTypes.every(t => t === 'audio')) || perm === 'notifications'));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media' || perm === 'notifications');
   createWindow();
   makeTray();
   applyAutostart();

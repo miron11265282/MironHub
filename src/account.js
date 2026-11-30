@@ -1,0 +1,516 @@
+// Miron Hub — аккаунт, достижения, друзья, сообщения, звонки (Supabase)
+(function () {
+  const SB_URL = 'https://rkoezslxozormipeyutc.supabase.co';
+  const SB_KEY = 'sb_publishable_uo17vCXdPHkBC8g2pm2ocg_XQwHXVcn';
+  let C = null;            // контекст из app.js
+  let sb = null, me = null, prof = null, online = {}, friends = [], profiles = {}, unread = {}, chatWith = null, chatMsgs = [];
+  let presence = null, callCh = null, myCh = null, call = null, sqlMissing = false;
+
+  // ---------- достижения ----------
+  const ACH = [
+    ['first_install', '📦', 'Первая установка', 'First install', 'Скачай любой проект', 'Install any project', 20],
+    ['collector', '🗂', 'Коллекционер', 'Collector', 'Установи 4 проекта', 'Install 4 projects', 60],
+    ['updater', '🔄', 'Всегда свежее', 'Always fresh', 'Обнови проект до новой версии', 'Update a project', 25],
+    ['first_play', '▶', 'Поехали!', 'Here we go!', 'Запусти игру из Hub', 'Launch a game from Hub', 20],
+    ['play_phonelogy', '📱', 'Мастер на все руки', 'Handyman', 'Запусти PhoneLogy', 'Launch PhoneLogy', 15],
+    ['play_flashlab', '⚡', 'fastboot flash', 'fastboot flash', 'Запусти Flash Lab 7', 'Launch Flash Lab 7', 15],
+    ['play_techshop', '🖥', 'Разгон', 'Overclock', 'Запусти TechShop', 'Launch TechShop', 15],
+    ['play_techverse', '🧩', 'Открыватель кейсов', 'Case opener', 'Запусти TechVerse', 'Launch TechVerse', 15],
+    ['play_mess', '💬', 'На связи', 'Online', 'Открой miron1126mess', 'Open miron1126mess', 15],
+    ['play_1h', '⏱', 'Час в деле', 'An hour in', 'Наиграй 1 час', 'Play for 1 hour', 30],
+    ['play_10h', '🔥', 'Затянуло', 'Hooked', 'Наиграй 10 часов', 'Play for 10 hours', 80],
+    ['play_50h', '👑', 'Легенда мастерской', 'Workshop legend', 'Наиграй 50 часов', 'Play for 50 hours', 200],
+    ['night', '🌙', 'Ночная смена', 'Night shift', 'Запусти игру с 0 до 5 утра', 'Launch a game between 0 and 5 AM', 25, 1],
+    ['web', '🌐', 'Без установки', 'No install', 'Сыграй в браузере', 'Play in the browser', 10],
+    ['tour', '🧭', 'Экскурсия', 'Grand tour', 'Открой страницы всех 6 проектов', 'Visit all 6 project pages', 30],
+    ['news5', '📰', 'В курсе', 'Up to date', 'Открой новости 5 раз', 'Open news 5 times', 15],
+    ['blog', '✍', 'Читатель блога', 'Blog reader', 'Прочитай пост в дев-блоге', 'Read a dev blog post', 10],
+    ['theme', '🎨', 'Дизайнер', 'Designer', 'Смени тему', 'Change the theme', 10],
+    ['lang', '🌍', 'Полиглот', 'Polyglot', 'Переключи язык', 'Switch the language', 10],
+    ['streak3', '📅', 'Три дня подряд', 'Three in a row', 'Открывай Hub 3 дня подряд', 'Open Hub 3 days in a row', 30],
+    ['streak7', '🗓', 'Неделя с Hub', 'A week with Hub', 'Открывай Hub 7 дней подряд', 'Open Hub 7 days in a row', 70],
+    ['pioneer', '🚀', 'Первопроходец', 'Pioneer', 'Пользуйся Hub до 2027 года', 'Use Hub before 2027', 50, 1],
+    ['signup', '🪪', 'Свой человек', 'One of us', 'Создай аккаунт', 'Create an account', 40],
+    ['avatar', '🖼', 'Новое лицо', 'New face', 'Настрой аватар', 'Customize your avatar', 15],
+    ['friend1', '🤝', 'Первый друг', 'First friend', 'Добавь друга', 'Add a friend', 30],
+    ['friend5', '👥', 'Компания', 'Squad', '5 друзей', '5 friends', 70],
+    ['chat1', '✉', 'Привет!', 'Hello!', 'Отправь сообщение', 'Send a message', 15],
+    ['chat100', '📨', 'Болтун', 'Chatterbox', 'Отправь 100 сообщений', 'Send 100 messages', 80],
+    ['call1', '📞', 'Алло?', 'Hello?', 'Позвони другу', 'Call a friend', 30],
+    ['secret', '🥚', 'Пасхалка', 'Easter egg', 'Нажми на логотип 7 раз', 'Click the logo 7 times', 25, 1]
+  ];
+  const A = id => ACH.find(a => a[0] === id);
+  const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const SV = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let got = LS('hubAch', {}), stats = LS('hubStats', { news: 0, pages: [], days: [], sent: 0 });
+  const L = () => C.L(), t2 = (ru, en) => (L() ? en : ru);
+
+  function unlock(id) {
+    if (got[id] || !A(id)) return;
+    got[id] = Date.now(); SV('hubAch', got);
+    const a = A(id);
+    sfx.done();
+    achToast(a);
+    if (me) sb.from('hub_achievements').insert({ ach: id }).then(() => {}, () => {});
+    syncXP();
+  }
+  function achToast(a) {
+    const d = C.el('div', 'achpop', `<i>${a[1]}</i><div><small>${t2('Достижение открыто', 'Achievement unlocked')} · +${a[6]} XP</small><b>${C.escHTML(L() ? a[3] : a[2])}</b></div>`);
+    document.body.append(d);
+    setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400);
+  }
+  function totalPlay() { let m = 0; for (const p of C.PROJECTS) { const d = C.info[p.id]; if (d && d.installed) m += d.installed.play || 0; } return m; }
+  function xp() { let x = 0; for (const id in got) { const a = A(id); if (a) x += a[6]; } return x + Math.floor(totalPlay() / 360000); }
+  const level = x => Math.floor(Math.sqrt(x / 40)) + 1;
+  const lvlBase = l => (l - 1) * (l - 1) * 40;
+
+  function checkAll() {
+    const inst = C.PROJECTS.filter(p => C.info[p.id] && C.info[p.id].installed);
+    if (inst.length) unlock('first_install');
+    if (inst.length >= 4) unlock('collector');
+    const h = totalPlay() / 3600000;
+    if (h >= 1) unlock('play_1h'); if (h >= 10) unlock('play_10h'); if (h >= 50) unlock('play_50h');
+    if (new Date().getFullYear() < 2027) unlock('pioneer');
+  }
+  function track(ev, data) {
+    if (ev === 'install') { unlock('first_install'); if (data && data.update) unlock('updater'); checkAll(); }
+    if (ev === 'launch') {
+      unlock('first_play'); unlock('play_' + data);
+      const hr = new Date().getHours(); if (hr < 5) unlock('night');
+      setPlaying(C.P(data).name);
+    }
+    if (ev === 'stop') setPlaying(null);
+    if (ev === 'web') unlock('web');
+    if (ev === 'page') { if (!stats.pages.includes(data)) { stats.pages.push(data); SV('hubStats', stats); } if (stats.pages.length >= 6) unlock('tour'); }
+    if (ev === 'news') { stats.news++; SV('hubStats', stats); if (stats.news >= 5) unlock('news5'); }
+    if (ev === 'blog') unlock('blog');
+    if (ev === 'theme') unlock('theme');
+    if (ev === 'lang') unlock('lang');
+    if (ev === 'logo') { stats.logo = (stats.logo || 0) + 1; if (stats.logo >= 7) unlock('secret'); }
+  }
+  function day() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!stats.days.includes(today)) { stats.days.push(today); stats.days = stats.days.slice(-30); SV('hubStats', stats); }
+    let run = 1; const ds = new Set(stats.days);
+    for (let i = 1; i < 30; i++) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); if (ds.has(d)) run++; else break; }
+    if (run >= 3) unlock('streak3'); if (run >= 7) unlock('streak7');
+  }
+
+  // ---------- Supabase ----------
+  async function initSB() {
+    if (!window.supabase) return;
+    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'mironhub-auth', autoRefreshToken: true } });
+    const { data } = await sb.auth.getSession();
+    if (data && data.session) await onLogin(data.session.user);
+    sb.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') onLogout(); });
+  }
+  async function onLogin(user) {
+    me = user;
+    const r = await sb.from('hub_profiles').select('*').eq('id', me.id).maybeSingle();
+    if (r.error && /relation|does not exist|schema cache/i.test(r.error.message)) { sqlMissing = true; C.refresh(); return; }
+    prof = r.data;
+    if (!prof) { C.refresh(); return; } // нужно выбрать ник
+    unlock('signup');
+    // локальные достижения → в облако, облачные → локально
+    const ra = await sb.from('hub_achievements').select('ach,at').eq('user_id', me.id);
+    if (ra.data) for (const x of ra.data) if (!got[x.ach]) got[x.ach] = new Date(x.at).getTime();
+    SV('hubAch', got);
+    const have = new Set((ra.data || []).map(x => x.ach));
+    const miss = Object.keys(got).filter(k => !have.has(k) && A(k)).map(ach => ({ ach }));
+    if (miss.length) sb.from('hub_achievements').insert(miss).then(() => {}, () => {});
+    syncXP(); syncPlay();
+    await loadFriends();
+    startRealtime();
+    C.refresh();
+  }
+  function onLogout() {
+    me = null; prof = null; friends = []; online = {}; unread = {};
+    try { presence && sb.removeChannel(presence); myCh && sb.removeChannel(myCh); } catch {}
+    presence = myCh = null;
+    C.refresh();
+  }
+  function syncXP() { if (me && prof) { const x = xp(); if (x !== prof.xp) { prof.xp = x; sb.from('hub_profiles').update({ xp: x, last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {}); } } }
+  function syncPlay() {
+    if (!me) return;
+    const rows = C.PROJECTS.filter(p => C.info[p.id] && C.info[p.id].installed && C.info[p.id].installed.play).map(p => ({ user_id: me.id, game: p.id, minutes: Math.round(C.info[p.id].installed.play / 60000) }));
+    if (rows.length) sb.from('hub_playtime').upsert(rows).then(() => {}, () => {});
+  }
+  function setPlaying(name) {
+    if (!me || !prof) return;
+    prof.playing = name;
+    sb.from('hub_profiles').update({ playing: name, last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
+    if (presence) presence.track({ nick: prof.nick, playing: name || null });
+    if (!name) syncPlay();
+  }
+
+  async function loadFriends() {
+    if (!me) return;
+    const r = await sb.from('hub_friends').select('*').or(`a.eq.${me.id},b.eq.${me.id}`);
+    friends = (r.data || []).map(f => ({ id: f.a === me.id ? f.b : f.a, status: f.status, incoming: f.b === me.id && f.status === 'pending', outgoing: f.a === me.id && f.status === 'pending', raw: f }));
+    const ids = friends.map(f => f.id).filter(id => !profiles[id]);
+    if (ids.length) { const p = await sb.from('hub_profiles').select('*').in('id', ids); (p.data || []).forEach(x => profiles[x.id] = x); }
+    const ok = friends.filter(f => f.status === 'accepted').length;
+    if (ok >= 1) unlock('friend1'); if (ok >= 5) unlock('friend5');
+    const u = await sb.from('hub_messages').select('from_id').eq('to_id', me.id).eq('read', false).limit(500);
+    unread = {}; (u.data || []).forEach(m => unread[m.from_id] = (unread[m.from_id] || 0) + 1);
+  }
+  function startRealtime() {
+    presence = sb.channel('hub-online', { config: { presence: { key: me.id } } });
+    presence.on('presence', { event: 'sync' }, () => {
+      const st = presence.presenceState(); online = {};
+      for (const k in st) online[k] = st[k][0] || {};
+      if (C.cur().v === 'friends') C.refresh(); C.rail();
+    }).subscribe(s => { if (s === 'SUBSCRIBED') presence.track({ nick: prof.nick, playing: prof.playing || null }); });
+
+    myCh = sb.channel('hub-me-' + me.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'hub_messages', filter: 'to_id=eq.' + me.id }, async ({ new: m }) => {
+        if (chatWith === m.from_id && C.cur().v === 'friends') { chatMsgs.push(m); sb.from('hub_messages').update({ read: true }).eq('id', m.id).then(() => {}); drawChat(); }
+        else { unread[m.from_id] = (unread[m.from_id] || 0) + 1; C.rail(); }
+        sfx.msg();
+        const p = profiles[m.from_id];
+        C.toast(`${p ? p.nick : '…'}: ${m.body.slice(0, 80)}`);
+        hub.notify(p ? p.nick : 'Miron Hub', m.body);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hub_friends' }, async () => { await loadFriends(); C.rail(); if (C.cur().v === 'friends') C.refresh(); })
+      .on('broadcast', { event: 'call' }, ({ payload }) => onCallSignal(payload))
+      .subscribe();
+  }
+
+  // ---------- звонки (WebRTC, сигналы через Realtime broadcast) ----------
+  const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+  async function sendSig(to, payload) {
+    const ch = sb.channel('hub-me-' + to);
+    await new Promise(res => ch.subscribe(s => { if (s === 'SUBSCRIBED') res(); }));
+    await ch.send({ type: 'broadcast', event: 'call', payload: { ...payload, from: me.id } });
+    setTimeout(() => sb.removeChannel(ch), 1500);
+  }
+  async function startCall(to) {
+    if (call) return;
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { C.toast(t2('Нет доступа к микрофону', 'No microphone access')); return; }
+    call = { id: Math.random().toString(36).slice(2), peer: to, stream, out: true, st: 'ring', t0: 0, ice: [] };
+    makePC();
+    stream.getTracks().forEach(tr => call.pc.addTrack(tr, stream));
+    const offer = await call.pc.createOffer(); await call.pc.setLocalDescription(offer);
+    await sendSig(to, { kind: 'offer', cid: call.id, sdp: offer, nick: prof.nick });
+    unlock('call1');
+    drawCall();
+    call.timeout = setTimeout(() => { if (call && call.st === 'ring') hang(true); }, 40000);
+  }
+  function makePC() {
+    const pc = new RTCPeerConnection(ICE);
+    call.pc = pc;
+    pc.onicecandidate = e => { if (e.candidate) sendSig(call.peer, { kind: 'ice', cid: call.id, c: e.candidate }); };
+    pc.ontrack = e => { const a = document.getElementById('callAudio'); if (a) { a.srcObject = e.streams[0]; a.play().catch(() => {}); } };
+    pc.onconnectionstatechange = () => {
+      if (!call) return;
+      if (pc.connectionState === 'connected') { call.st = 'on'; call.t0 = Date.now(); stopRing(); drawCall(); }
+      if (['failed', 'closed'].includes(pc.connectionState)) { if (pc.connectionState === 'failed') C.toast(t2('Не удалось соединиться: сеть не пропускает звонок', 'Could not connect: the network blocks the call')); hang(false); }
+    };
+  }
+  async function onCallSignal(m) {
+    if (m.kind === 'offer') {
+      if (call) { sendSig(m.from, { kind: 'busy', cid: m.cid }); return; }
+      call = { id: m.cid, peer: m.from, out: false, st: 'incoming', offer: m.sdp, ice: [], nick: m.nick };
+      if (!profiles[m.from]) { const p = await sb.from('hub_profiles').select('*').eq('id', m.from).maybeSingle(); if (p.data) profiles[m.from] = p.data; }
+      ring(); hub.notify(t2('Входящий звонок', 'Incoming call'), m.nick || ''); hub.focus(); drawCall();
+      call.timeout = setTimeout(() => { if (call && call.st === 'incoming') hang(false); }, 40000);
+      return;
+    }
+    if (!call || m.cid !== call.id) return;
+    if (m.kind === 'answer') { clearTimeout(call.timeout); await call.pc.setRemoteDescription(m.sdp); call.st = 'connecting'; drawCall(); for (const c of call.ice) call.pc.addIceCandidate(c).catch(() => {}); }
+    if (m.kind === 'ice') { if (call.pc && call.pc.remoteDescription) call.pc.addIceCandidate(m.c).catch(() => {}); else call.ice.push(m.c); }
+    if (m.kind === 'hang' || m.kind === 'busy' || m.kind === 'decline') { if (m.kind !== 'hang') C.toast(t2('Друг сейчас не может ответить', 'Your friend cannot answer now')); hang(false); }
+  }
+  async function accept() {
+    if (!call || call.st !== 'incoming') return;
+    clearTimeout(call.timeout); stopRing();
+    try { call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { C.toast(t2('Нет доступа к микрофону', 'No microphone access')); decline(); return; }
+    makePC();
+    call.stream.getTracks().forEach(tr => call.pc.addTrack(tr, call.stream));
+    await call.pc.setRemoteDescription(call.offer);
+    for (const c of call.ice) call.pc.addIceCandidate(c).catch(() => {});
+    const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
+    call.st = 'connecting'; drawCall();
+    sendSig(call.peer, { kind: 'answer', cid: call.id, sdp: ans });
+    unlock('call1');
+  }
+  function decline() { if (call) sendSig(call.peer, { kind: 'decline', cid: call.id }); hang(false); }
+  function hang(notify) {
+    if (!call) return;
+    if (notify !== false) sendSig(call.peer, { kind: 'hang', cid: call.id });
+    clearTimeout(call.timeout); stopRing();
+    try { call.pc && call.pc.close(); } catch {}
+    try { call.stream && call.stream.getTracks().forEach(tr => tr.stop()); } catch {}
+    call = null; drawCall();
+  }
+  let ringT = null;
+  function ring() { stopRing(); sfx.msg(); ringT = setInterval(() => sfx.msg(), 1400); }
+  function stopRing() { clearInterval(ringT); ringT = null; }
+  function drawCall() {
+    let box = document.getElementById('callBox');
+    if (!call) { if (box) box.remove(); return; }
+    if (!box) { box = C.el('div', ''); box.id = 'callBox'; document.body.append(box); }
+    const p = profiles[call.peer] || { nick: call.nick || '…', avatar: '?', color: '#888' };
+    const st = { ring: t2('Звоним…', 'Calling…'), incoming: t2('Входящий звонок', 'Incoming call'), connecting: t2('Соединяем…', 'Connecting…'), on: '' }[call.st];
+    box.className = 'call ' + call.st;
+    box.innerHTML = `<audio id="callAudio" autoplay></audio>${avatarHTML(p, 'big')}<div class="ci"><b>${C.escHTML(p.nick)}</b><small class="ct">${st}</small></div><div class="cb"></div>`;
+    const cb = box.querySelector('.cb');
+    const btn = (cls, txt, fn) => { const b = C.el('button', 'cbtn ' + cls, txt); b.onclick = fn; cb.append(b); return b; };
+    if (call.st === 'incoming') { btn('ok', '📞', accept); btn('no', '✕', decline); }
+    else {
+      if (call.st === 'on') { const m = btn('mute', '🎙', () => { const tr = call.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); }); }
+      btn('no', '✕', () => hang(true));
+    }
+    if (call.st === 'on' && call.pc) { const a = box.querySelector('#callAudio'); const r = call.pc.getReceivers()[0]; if (r && r.track) { a.srcObject = new MediaStream([r.track]); a.play().catch(() => {}); } }
+    if (call.st === 'on') { clearInterval(call.tick); call.tick = setInterval(() => { const ct = box.querySelector('.ct'); if (!call || !ct) return; const s = Math.floor((Date.now() - call.t0) / 1000); ct.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000); }
+  }
+
+  // ---------- вёрстка ----------
+  function avatarHTML(p, cls = '') {
+    const a = (p && p.avatar) || '?';
+    return `<span class="ava ${cls}" style="--av:${(p && p.color) || '#e0703f'}">${C.escHTML(a)}</span>`;
+  }
+  function chip() {
+    const box = C.el('a', 'acc nav');
+    if (prof) {
+      const x = xp(), l = level(x), pct = Math.min(100, Math.round((x - lvlBase(l)) / (lvlBase(l + 1) - lvlBase(l)) * 100));
+      box.innerHTML = `${avatarHTML(prof)}<span class="an"><b>${C.escHTML(prof.nick)}</b><small>${t2('Ур.', 'Lv.')} ${l} <i style="--p:${pct}%"></i></small></span>`;
+    } else box.innerHTML = `<span class="ava" style="--av:#5c4c3f">?</span><span class="an"><b>${t2('Войти', 'Sign in')}</b><small>${t2('Профиль · друзья', 'Profile · friends')}</small></span>`;
+    box.onclick = () => C.go({ v: 'me' });
+    return box;
+  }
+  const unreadCount = () => Object.values(unread).reduce((a, b) => a + b, 0) + friends.filter(f => f.incoming).length;
+
+  function field(lbl, inp) { const l = C.el('label', 'fl', `<span>${lbl}</span>`); l.append(inp); return l; }
+  function input(type, ph, v = '') { const i = C.el('input'); i.type = type; i.placeholder = ph; i.value = v; i.spellcheck = false; return i; }
+
+  function renderLogin(w) {
+    const box = C.el('div', 'auth');
+    let mode = 'in';
+    const draw = () => {
+      box.innerHTML = `<h2>${mode === 'in' ? t2('Вход', 'Sign in') : t2('Регистрация', 'Sign up')}</h2><p class="sub">${t2('Аккаунт нужен для профиля, достижений в облаке, друзей, сообщений и звонков.', 'An account gives you a profile, cloud achievements, friends, messages and calls.')}</p>`;
+      const em = input('email', 'email@example.com'), pw = input('password', t2('Пароль, от 6 символов', 'Password, 6+ characters'));
+      box.append(field('Email', em), field(t2('Пароль', 'Password'), pw));
+      const go = C.el('button', 'btn main', `<span>${mode === 'in' ? t2('Войти', 'Sign in') : t2('Создать аккаунт', 'Create account')}</span>`);
+      const msg = C.el('p', 'msg');
+      go.onclick = async () => {
+        msg.textContent = '…';
+        const r = mode === 'in' ? await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value }) : await sb.auth.signUp({ email: em.value.trim(), password: pw.value });
+        if (r.error) { sfx.err(); msg.textContent = errText(r.error.message); return; }
+        if (!r.data.session) { msg.textContent = t2('Готово! Подтверди почту по ссылке из письма и войди.', 'Done! Confirm your email from the letter, then sign in.'); mode = 'in'; return; }
+        await onLogin(r.data.user);
+      };
+      const sw = C.el('a', 'swm', mode === 'in' ? t2('Нет аккаунта? Регистрация', 'No account? Sign up') : t2('Уже есть аккаунт? Войти', 'Have an account? Sign in'));
+      sw.onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); };
+      const anon = C.el('button', 'btn ghost', `<span>${t2('Без почты, только ник', 'No email, just a nickname')}</span>`);
+      anon.onclick = async () => { const r = await sb.auth.signInAnonymously(); if (r.error) { msg.textContent = errText(r.error.message); return; } await onLogin(r.data.user); };
+      const row = C.el('div', 'row'); row.append(go, anon);
+      box.append(row, msg, sw);
+      box.append(C.el('p', 'fine', t2('Без почты аккаунт живёт только на этом компьютере: если выйти, войти обратно не получится.', 'Without email the account lives on this PC only: once you sign out you cannot sign back in.')));
+    };
+    draw();
+    w.append(box);
+  }
+  function errText(m) {
+    if (/Invalid login/i.test(m)) return t2('Неверная почта или пароль', 'Wrong email or password');
+    if (/already registered/i.test(m)) return t2('Эта почта уже зарегистрирована, попробуй войти', 'This email is already registered, try signing in');
+    if (/Password should/i.test(m)) return t2('Пароль слишком короткий', 'Password is too short');
+    if (/Anonymous sign-ins are disabled/i.test(m)) return t2('Вход без почты выключен на сервере', 'Anonymous sign-in is disabled on the server');
+    if (/rate limit/i.test(m)) return t2('Слишком часто, подожди минуту', 'Too many tries, wait a minute');
+    return m;
+  }
+  const EMO = ['M', '😎', '🦊', '🐱', '🤖', '👾', '🔧', '📱', '⚡', '🎮', '🚀', '🌙', '🔥', '💎', '🐸', '🦉'];
+  const COL = ['#e0703f', '#3f8fd2', '#4bb08a', '#a77bd6', '#2fa3b5', '#d4a63a', '#d0533b', '#6c7a89'];
+  function renderNick(w) {
+    const box = C.el('div', 'auth');
+    let av = 'M', col = COL[0];
+    box.innerHTML = `<h2>${t2('Как тебя называть?', 'Pick a nickname')}</h2><p class="sub">${t2('Ник видят друзья. 3–20 символов: буквы, цифры, _ . -', 'Friends see it. 3–20 chars: letters, digits, _ . -')}</p>`;
+    const nk = input('text', 'miron1126'); box.append(field(t2('Ник', 'Nickname'), nk));
+    const pick = C.el('div', 'avpick'); box.append(pick);
+    const drawPick = () => {
+      pick.innerHTML = '';
+      EMO.forEach(e => { const b = C.el('button', e === av ? 'on' : '', C.escHTML(e)); b.style.setProperty('--av', col); b.onclick = () => { av = e; drawPick(); }; pick.append(b); });
+      const cs = C.el('div', 'cols2'); COL.forEach(c => { const b = C.el('button', c === col ? 'on' : ''); b.style.background = c; b.onclick = () => { col = c; drawPick(); }; cs.append(b); }); pick.append(cs);
+    };
+    drawPick();
+    const msg = C.el('p', 'msg');
+    const ok = C.el('button', 'btn main', `<span>${t2('Готово', 'Done')}</span>`);
+    ok.onclick = async () => {
+      const r = await sb.from('hub_profiles').insert({ id: me.id, nick: nk.value.trim(), avatar: av, color: col, xp: xp() }).select().single();
+      if (r.error) { sfx.err(); msg.textContent = /duplicate|unique/i.test(r.error.message) ? t2('Такой ник уже занят', 'Nickname taken') : /check/i.test(r.error.message) ? t2('Ник: 3–20 букв или цифр', 'Nickname: 3–20 letters or digits') : r.error.message; return; }
+      prof = r.data; if (av !== 'M') unlock('avatar');
+      await onLogin(me);
+    };
+    box.append(ok, msg);
+    w.append(box);
+  }
+
+  function achGrid(list, all) {
+    const g = C.el('div', 'achs');
+    list.forEach(a => {
+      const has = got[a[0]], hidden = a[7] && !has;
+      const c = C.el('div', 'ach' + (has ? ' got' : ''));
+      c.innerHTML = `<i>${hidden ? '?' : a[1]}</i><div><b>${hidden ? t2('Скрытое достижение', 'Hidden achievement') : C.escHTML(L() ? a[3] : a[2])}</b><small>${hidden ? '…' : C.escHTML(L() ? a[5] : a[4])}</small></div><em>${has ? new Date(has).toLocaleDateString(L() ? 'en-GB' : 'ru-RU') : '+' + a[6]}</em>`;
+      g.append(c);
+    });
+    return g;
+  }
+  function renderMe() {
+    const w = C.el('div', 'fade');
+    if (!sb) { w.append(C.el('div', 'empty', t2('Онлайн недоступен', 'Online is unavailable'))); return w; }
+    if (sqlMissing) w.append(C.el('div', 'empty', t2('Сервер ещё не настроен: нужно выполнить supabase/hub.sql в Supabase.', 'Server is not set up yet: run supabase/hub.sql in Supabase.')));
+    else if (!me) renderLogin(w);
+    else if (!prof) renderNick(w);
+    else {
+      const x = xp(), l = level(x), pct = Math.min(100, Math.round((x - lvlBase(l)) / (lvlBase(l + 1) - lvlBase(l)) * 100));
+      const head = C.el('section', 'prof');
+      head.innerHTML = `${avatarHTML(prof, 'huge')}<div class="pi"><small>${me.is_anonymous ? t2('аккаунт без почты', 'no-email account') : C.escHTML(me.email || '')}</small><h1>${C.escHTML(prof.nick)}</h1><div class="lvl"><b>${t2('Уровень', 'Level')} ${l}</b><i><s style="width:${pct}%"></s></i><span>${x} XP</span></div></div>`;
+      const acts = C.el('div', 'pa');
+      const ed = C.el('button', 'btn', t2('Изменить', 'Edit')); ed.onclick = () => editProfile();
+      const out = C.el('button', 'btn ghost', t2('Выйти', 'Sign out')); out.onclick = async () => { if (me.is_anonymous && !confirm(t2('Аккаунт без почты нельзя вернуть после выхода. Выйти?', 'A no-email account cannot be restored after signing out. Sign out?'))) return; await sb.auth.signOut(); onLogout(); };
+      acts.append(ed, out); head.append(acts);
+      w.append(head);
+      const play = C.el('div', 'facts');
+      const games = C.PROJECTS.filter(p => C.info[p.id] && C.info[p.id].installed);
+      play.innerHTML = `<div class="fact"><small>${t2('Достижения', 'Achievements')}</small><b>${Object.keys(got).filter(A).length} / ${ACH.length}</b></div><div class="fact"><small>${t2('Наиграно', 'Played')}</small><b>${(totalPlay() / 3600000).toFixed(1)} ${t2('ч', 'h')}</b></div><div class="fact"><small>${t2('Проектов', 'Projects')}</small><b>${games.length}</b></div><div class="fact"><small>${t2('Друзей', 'Friends')}</small><b>${friends.filter(f => f.status === 'accepted').length}</b></div>`;
+      w.append(play);
+    }
+    w.append(C.el('div', 'h-sec', `<span class="stamp">${Object.keys(got).filter(A).length}/${ACH.length}</span><h2>${t2('Достижения', 'Achievements')}</h2>`));
+    const sorted = [...ACH].sort((a, b) => (got[b[0]] || 0) - (got[a[0]] || 0));
+    w.append(achGrid(sorted));
+    if (!me) w.append(C.el('p', 'fine', t2('Достижения копятся и без аккаунта. Войди, чтобы их видели друзья.', 'Achievements count without an account too. Sign in so friends can see them.')));
+    return w;
+  }
+  function editProfile() {
+    const m = C.el('div', 'modal');
+    const box = C.el('div', 'auth');
+    let av = prof.avatar, col = prof.color;
+    box.innerHTML = `<h2>${t2('Профиль', 'Profile')}</h2>`;
+    const nk = input('text', '', prof.nick), bio = input('text', t2('Пара слов о себе', 'A few words about you'), prof.bio || '');
+    box.append(field(t2('Ник', 'Nickname'), nk), field(t2('О себе', 'About'), bio));
+    const pick = C.el('div', 'avpick'); box.append(pick);
+    const drawPick = () => {
+      pick.innerHTML = '';
+      EMO.forEach(e => { const b = C.el('button', e === av ? 'on' : '', C.escHTML(e)); b.style.setProperty('--av', col); b.onclick = () => { av = e; drawPick(); }; pick.append(b); });
+      const cs = C.el('div', 'cols2'); COL.forEach(c => { const b = C.el('button', c === col ? 'on' : ''); b.style.background = c; b.onclick = () => { col = c; drawPick(); }; cs.append(b); }); pick.append(cs);
+    };
+    drawPick();
+    const msg = C.el('p', 'msg');
+    const row = C.el('div', 'row');
+    const ok = C.el('button', 'btn main', t2('Сохранить', 'Save'));
+    const cancel = C.el('button', 'btn ghost', t2('Отмена', 'Cancel')); cancel.onclick = () => m.remove();
+    ok.onclick = async () => {
+      const r = await sb.from('hub_profiles').update({ nick: nk.value.trim(), bio: bio.value.trim().slice(0, 160), avatar: av, color: col }).eq('id', me.id).select().single();
+      if (r.error) { sfx.err(); msg.textContent = /duplicate|unique/i.test(r.error.message) ? t2('Такой ник уже занят', 'Nickname taken') : r.error.message; return; }
+      prof = r.data; if (av !== 'M' || col !== COL[0]) unlock('avatar'); m.remove(); C.refresh();
+    };
+    row.append(ok, cancel); box.append(row, msg);
+    m.append(box); m.onclick = e => { if (e.target === m) m.remove(); };
+    document.body.append(m);
+  }
+
+  // ---------- друзья и чат ----------
+  function renderFriends() {
+    const w = C.el('div', 'fade friendsv');
+    if (!me || !prof) { w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Друзья', 'Friends')}</h2>`)); const e = C.el('div', 'empty', t2('Войди в аккаунт, чтобы добавлять друзей, писать и звонить.', 'Sign in to add friends, chat and call.')); const b = C.el('button', 'btn main', t2('Войти', 'Sign in')); b.onclick = () => C.go({ v: 'me' }); e.append(C.el('br'), b); w.append(e); return w; }
+    const wrap = C.el('div', 'fwrap');
+    const left = C.el('div', 'flist');
+    const add = C.el('div', 'fadd');
+    const q = input('text', t2('Ник друга', "Friend's nickname"));
+    const ab = C.el('button', 'btn', '+');
+    const am = C.el('small', 'msg');
+    ab.onclick = async () => {
+      const r = await sb.from('hub_profiles').select('*').ilike('nick', q.value.trim()).limit(1).maybeSingle();
+      if (!r.data) { am.textContent = t2('Не нашёл такого ника', 'No such nickname'); return; }
+      if (r.data.id === me.id) { am.textContent = t2('Это ты :)', "That's you :)"); return; }
+      profiles[r.data.id] = r.data;
+      const back = friends.find(f => f.id === r.data.id && f.incoming);
+      const x = back ? await sb.from('hub_friends').update({ status: 'accepted' }).eq('a', r.data.id).eq('b', me.id) : await sb.from('hub_friends').insert({ b: r.data.id });
+      am.textContent = x.error ? (/duplicate/i.test(x.error.message) ? t2('Заявка уже есть', 'Request already sent') : x.error.message) : back ? t2('Теперь вы друзья!', 'You are friends now!') : t2('Заявка отправлена', 'Request sent');
+      await loadFriends(); C.refresh();
+    };
+    q.onkeydown = e => { if (e.key === 'Enter') ab.click(); };
+    add.append(q, ab); left.append(add, am);
+    const sec = (title, list, fn) => { if (!list.length) return; left.append(C.el('div', 'cap', title)); list.forEach(f => left.append(fn(f))); };
+    const row = f => {
+      const p = profiles[f.id] || { nick: '…' };
+      const on = online[f.id];
+      const r = C.el('div', 'fr' + (chatWith === f.id ? ' on' : ''));
+      const st = on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
+      r.innerHTML = `${avatarHTML(p)}<i class="dot ${on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
+      r.onclick = () => openChat(f.id);
+      return r;
+    };
+    sec(t2('Заявки', 'Requests'), friends.filter(f => f.incoming), f => {
+      const p = profiles[f.id] || { nick: '…' };
+      const r = C.el('div', 'fr req', `${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${t2('хочет дружить', 'wants to be friends')}</small></span>`);
+      const y = C.el('button', 'mini ok', '✓'), n = C.el('button', 'mini no', '✕');
+      y.onclick = async e => { e.stopPropagation(); await sb.from('hub_friends').update({ status: 'accepted' }).eq('a', f.id).eq('b', me.id); await loadFriends(); C.refresh(); };
+      n.onclick = async e => { e.stopPropagation(); await sb.from('hub_friends').delete().eq('a', f.id).eq('b', me.id); await loadFriends(); C.refresh(); };
+      r.append(y, n); return r;
+    });
+    const acc = friends.filter(f => f.status === 'accepted').sort((a, b) => (online[b.id] ? 1 : 0) - (online[a.id] ? 1 : 0));
+    sec(t2('Друзья', 'Friends'), acc, row);
+    sec(t2('Ждут ответа', 'Pending'), friends.filter(f => f.outgoing), f => { const p = profiles[f.id] || { nick: '…' }; return C.el('div', 'fr dim', `${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${t2('заявка отправлена', 'request sent')}</small></span>`); });
+    if (!friends.length) left.append(C.el('p', 'fine', t2('Пока пусто. Найди друга по нику: он есть у каждого в профиле.', 'Empty for now. Find a friend by nickname, it is on their profile.')));
+    const right = C.el('div', 'chat');
+    right.id = 'chat';
+    wrap.append(left, right);
+    w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Друзья', 'Friends')}</h2><span class="mynick">${t2('Твой ник', 'Your nick')}: <b>${C.escHTML(prof.nick)}</b></span>`), wrap);
+    setTimeout(drawChat, 0);
+    return w;
+  }
+  async function openChat(id) {
+    chatWith = id;
+    const r = await sb.from('hub_messages').select('*').or(`and(from_id.eq.${me.id},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${me.id})`).order('created_at', { ascending: false }).limit(100);
+    chatMsgs = (r.data || []).reverse();
+    if (unread[id]) { sb.from('hub_messages').update({ read: true }).eq('from_id', id).eq('to_id', me.id).eq('read', false).then(() => {}); delete unread[id]; }
+    C.refresh(); C.rail();
+  }
+  function drawChat() {
+    const box = document.getElementById('chat');
+    if (!box) return;
+    if (!chatWith) { box.innerHTML = `<div class="cempty">${t2('Выбери друга слева', 'Pick a friend on the left')}</div>`; return; }
+    const p = profiles[chatWith] || { nick: '…' };
+    const on = online[chatWith];
+    box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
+    const callB = C.el('button', 'btn sq', '📞'); callB.title = t2('Позвонить', 'Call'); callB.onclick = () => startCall(chatWith);
+    const del = C.el('button', 'btn sq ghost', '✕'); del.title = t2('Удалить из друзей', 'Remove friend');
+    del.onclick = async () => { if (!confirm(t2('Удалить из друзей?', 'Remove this friend?'))) return; await sb.from('hub_friends').delete().or(`and(a.eq.${me.id},b.eq.${chatWith}),and(a.eq.${chatWith},b.eq.${me.id})`); chatWith = null; await loadFriends(); C.refresh(); };
+    box.querySelector('.chead').append(callB, del);
+    const ms = box.querySelector('.cmsgs');
+    let lastDay = '';
+    chatMsgs.forEach(m => {
+      const d = new Date(m.created_at), day = d.toLocaleDateString(L() ? 'en-GB' : 'ru-RU');
+      if (day !== lastDay) { ms.append(C.el('div', 'cday', day)); lastDay = day; }
+      const b = C.el('div', 'msg2 ' + (m.from_id === me.id ? 'mine' : ''), `<p></p><small>${d.toLocaleTimeString(L() ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })}</small>`);
+      b.querySelector('p').textContent = m.body;
+      ms.append(b);
+    });
+    if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Напиши первым 👋', 'Say hi first 👋')));
+    ms.scrollTop = ms.scrollHeight;
+    const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = t2('Сообщение…', 'Message…'); inp.maxLength = 2000;
+    const send = C.el('button', 'btn main sq', '➤');
+    const doSend = async () => {
+      const body = inp.value.trim(); if (!body) return;
+      inp.value = '';
+      const r = await sb.from('hub_messages').insert({ to_id: chatWith, body }).select().single();
+      if (r.error) { sfx.err(); C.toast(r.error.message); inp.value = body; return; }
+      chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats);
+      unlock('chat1'); if (stats.sent >= 100) unlock('chat100');
+      drawChat(); const ni = document.querySelector('#chat textarea'); if (ni) ni.focus();
+    };
+    send.onclick = doSend;
+    inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } };
+    box.querySelector('.cin2').append(inp, send);
+  }
+
+  window.ACC = {
+    async init(ctx) { C = ctx; day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
+    chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
+    get user() { return me; }
+  };
+})();

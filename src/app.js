@@ -35,7 +35,7 @@
     hello: ['Все мои проекты в одном месте', 'All my projects in one place'],
     helloS: ['Качай, обновляй и запускай игры и программы miron1126. Новости о каждом релизе — здесь же.', 'Download, update and launch games and apps by miron1126. News on every release, right here.'],
     min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
-    refresh: ['Обновить список', 'Refresh'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
+    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
   let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
   const L = () => (B.settings.lang === 'en' ? 1 : 0);
@@ -104,6 +104,10 @@
     }
     $$('.nav').forEach(n => n.classList.toggle('on', n.dataset.go === cur.v));
     $('#newsDot').hidden = !PROJECTS.some(p => isNew(p, info[p.id]));
+    if (window.ACC) {
+      const ab = $('#accBox'); ab.innerHTML = ''; const ch = ACC.chip(); if (cur.v === 'me') ch.classList.add('on'); ab.append(ch);
+      const n = ACC.unreadCount(), fb = $('#frBadge'); fb.hidden = !n; fb.textContent = n > 99 ? '99+' : n;
+    }
   }
 
   // ---------- главная кнопка проекта ----------
@@ -132,6 +136,7 @@
   async function doInstall(p) {
     prog[p.id] = { phase: 'dl', got: 0, total: info[p.id].asset.size };
     refresh();
+    const wasInst = !!(info[p.id] && info[p.id].installed);
     const r = await hub.install(p.id);
     delete prog[p.id];
     if (r.err) { if (r.err !== 'cancel') { sfx.err(); toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); } }
@@ -144,11 +149,12 @@
       sfx.done();
     }
     await load(p.id).catch(() => {});
+    if (!r.err && window.ACC) ACC.track('install', { update: wasInst });
     refresh();
   }
   async function doLaunch(p) {
     const r = await hub.launch(p.id);
-    if (r.err) { sfx.err(); toast(r.err === 'missing' ? t('missing') : t('noExec')); } else sfx.launch();
+    if (r.err) { sfx.err(); toast(r.err === 'missing' ? t('missing') : t('noExec')); } else { sfx.launch(); window.ACC && ACC.track('launch', p.id); }
   }
 
   // ---------- главная ----------
@@ -196,7 +202,7 @@
       const body = (L() && x.bodyEn) || x.body;
       if (body) {
         const more = el('div', 'md more'); more.hidden = true; more.append(renderMD(body)); n.firstChild.append(more);
-        n.onclick = e => { if (e.target.closest('a')) return; more.hidden = !more.hidden; n.classList.toggle('open', !more.hidden); };
+        n.onclick = e => { if (e.target.closest('a')) return; more.hidden = !more.hidden; n.classList.toggle('open', !more.hidden); if (!more.hidden) ACC.track('blog'); };
       } else if (x.url && /^https:/.test(x.url)) n.onclick = () => hub.open(x.url);
       return n;
     });
@@ -216,7 +222,7 @@
       <div class="pola"><img src="${hp.img}" alt=""><span><b>№ ${hp.no}</b><b>${hd && hd.releases[0] ? escHTML(hd.releases[0].tag) : ''}</b></span></div>`;
     const row = $('.row', hero);
     row.append(mainBtn(hp));
-    if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => hub.open(hp.web); row.append(b); }
+    if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(hp.web); ACC.track('web'); }; row.append(b); }
     const more = el('button', 'btn', `<span>${t('whatsNew')}</span>`); more.onclick = () => go({ v: 'p', id: hp.id, tab: 'new' }); row.append(more);
     w.append(hero);
 
@@ -304,7 +310,7 @@
       <div class="pola"><i class="pbar"><b></b><b></b><b></b><em>${frameTitle(p)}</em></i><img src="${p.img}" alt=""><span><b>miron1126</b><b>${tag0}</b></span></div>`;
     const act = $('.actions', top);
     act.append(mainBtn(p));
-    if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => hub.open(p.web); act.append(b); }
+    if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(p.web); ACC.track('web'); }; act.append(b); }
     w.append(top);
 
     const facts = el('div', 'facts');
@@ -391,7 +397,7 @@
     w.append(s);
     return w;
   }
-  async function setS(o) { B.settings = await hub.settings(o); sfx.set(B.settings.sound !== false); applyS(); refresh(); }
+  async function setS(o) { if (o.theme && o.theme !== B.settings.theme) ACC.track('theme'); if (o.lang && o.lang !== B.settings.lang) ACC.track('lang'); B.settings = await hub.settings(o); sfx.set(B.settings.sound !== false); applyS(); refresh(); }
   function applyS() {
     document.documentElement.dataset.l = B.settings.lang;
     document.documentElement.dataset.theme = B.settings.theme;
@@ -400,7 +406,11 @@
   }
 
   // ---------- навигация ----------
-  function go(c) { sfx.nav(); cur = c; refresh(true); }
+  function go(c) {
+    sfx.nav(); cur = c;
+    if (window.ACC) { if (c.v === 'p') ACC.track('page', c.id); if (c.v === 'news') ACC.track('news'); }
+    refresh(true);
+  }
   function refresh(scroll) {
     const y = view.scrollTop;
     view.innerHTML = '';
@@ -408,6 +418,8 @@
     let n;
     if (cur.v === 'news') n = renderNews();
     else if (cur.v === 'settings') n = renderSettings();
+    else if (cur.v === 'me') n = ACC.renderMe();
+    else if (cur.v === 'friends') n = ACC.renderFriends();
     else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
     else n = renderHome();
     if (!scroll) n.classList.remove('fade');
@@ -449,7 +461,7 @@
       if (d.done) { delete prog[d.id]; return; }
       prog[d.id] = d; patchButtons(d.id);
     });
-    hub.on('running', async d => { if (info[d.id]) info[d.id].running = d.on; if (!d.on) await load(d.id).catch(() => {}); refresh(); });
+    hub.on('running', async d => { if (info[d.id]) info[d.id].running = d.on; if (!d.on) { await load(d.id).catch(() => {}); ACC.track('stop'); ACC.checkAll(); } refresh(); });
     hub.on('hub', d => {
       const u = $('#hubUpd');
       if (d.st === 'latest') return toast(t('hubLatest'));
@@ -458,11 +470,14 @@
       if (d.st === 'dl') u.textContent = `${t('hubDl')}${d.v ? ' ' + d.v : ''}${d.pct != null ? ' · ' + d.pct + '%' : ''}`;
       if (d.st === 'ready') { u.innerHTML = `${t('hubReady')} ${escHTML(d.v || '')}`; const b = el('button', '', t('restart')); b.onclick = () => hub.hubRestart(); u.append(b); }
     });
+    $('.brand').onclick = () => ACC.track('logo');
+    ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
     refresh(true);
     hub.hubNews().then(n => { hubNews = n; if (cur.v === 'home' || cur.v === 'news') refresh(); }).catch(() => {});
     // первым делом ставим «прочитано» для тех, кого ещё не видели — чтобы точка не горела у всех при первом запуске
     await loadAll(false);
     PROJECTS.forEach(p => { const d = info[p.id]; if (d && d.releases[0] && !B.seen[p.id]) { B.seen[p.id] = d.releases[0].tag; hub.seen(p.id, B.seen[p.id]); } });
+    ACC.checkAll();
     refresh();
     setInterval(async () => { await loadAll(false); if (!Object.keys(prog).length) refresh(); }, 15 * 60e3);
   }

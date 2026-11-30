@@ -23,6 +23,7 @@ jobs:
           CHAT: ${{ secrets.TG_CHAT_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]'); CHAT=$(printf '%s' "$CHAT" | tr -d '[:space:]')
           if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "Нет TG_BOT_TOKEN / TG_CHAT_ID — пропускаю"; exit 0; fi
           gh api repos/${{ github.repository }}/releases/latest > rel.json
           TAG=$(jq -r .tag_name rel.json)
@@ -30,6 +31,7 @@ jobs:
           HEAD=$(jq -r '.items[0].title' news.json)
           BODY=$(jq -r '.items[0].text' news.json | head -c 2500)
           TEXT=$(printf '%s\n\n%s\n\nСкачать %s: %s\nВ браузере и на Android: https://miron11265282.github.io/MironHub/' "$HEAD" "$BODY" "$TAG" "$URL")
-          curl -sS --fail -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}" -d disable_web_page_preview=true > /dev/null
+          R=$(curl -sS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}" -d disable_web_page_preview=true)
+          if [ "$(echo "$R" | jq -r .ok)" != "true" ]; then echo "Telegram: $(echo "$R" | jq -r .description)"; exit 1; fi
           echo "Отправлено: $TAG"

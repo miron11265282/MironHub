@@ -1,4 +1,4 @@
-// Miron Hub — оверлей 2.0 поверх игры
+// Miron Hub — оверлей поверх игры
 (() => {
   const $ = s => document.querySelector(s);
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
@@ -11,12 +11,14 @@
   const hrs = ms => (ms / 3600000 >= 10 ? Math.round(ms / 3600000) : (ms / 3600000).toFixed(1)) + t(' ч', ' h');
   const ava = (p, cls = '') => `<span class="ava ${cls}" style="--av:${esc(p.color || '#e0703f')}">${esc(p.avatar || '?')}</span>`;
   const G = () => D.games[0] || { id: 'hub', name: 'Miron Hub', color: '#e0703f', session: 0, total: 0, img: 'img/phonelogy.jpg' };
+  const I = n => ICON(n);
   const INV = /^🎮 invite:([a-z]+)$/;
 
   // ---------- островок ----------
   function island() {
     const g = G();
-    $('#island').innerHTML = `<img src="${esc(g.img || '')}" alt=""><div class="gn">${esc(g.name)}<small>${esc(g.tag || '')} · №${esc(g.no || '')}</small></div><div class="sep"></div><div class="live"><i></i><span id="isess">${hms(g.session)}</span></div><div class="sep"></div><div class="clk" id="clk"></div>`;
+    $('#island').innerHTML = `<img src="${esc(g.img || '')}" alt=""><div class="gn">${esc(g.name)}<small>${esc(g.tag || '')}${g.no ? ' · №' + esc(g.no) : ''}</small></div><div class="sep"></div><div class="live">${I('clock')}${t('В игре', 'In game')} <b id="isess">${hms(g.session)}</b></div><div class="clk" id="clk"></div>`;
+    const b = el('button', 'back', `${t('Вернуться в игру', 'Back to game')} <kbd>${esc(D.key || 'Shift+Tab')}</kbd>`); b.onclick = close; $('#island').append(b);
   }
   // ---------- левая колонка: игра + достижения ----------
   function left() {
@@ -36,12 +38,12 @@
     const list = Array.isArray(st.achievements) && st.achievements.length ? st.achievements.map(a => ({ icon: a.icon || '★', name: a.name || a.id, desc: a.desc || '', got: !!(a.got || a.at) })) : (H && H.all) || [];
     const own = Array.isArray(st.achievements) && st.achievements.length;
     const n = list.filter(a => a.got).length, pct = list.length ? Math.round(n / list.length * 100) : 0;
-    ab.innerHTML = `<div class="cap">${own ? t('Достижения игры', 'Game achievements') : t('Достижения Hub', 'Hub achievements')}<em>${n}/${list.length}</em></div>
-      <div class="ringrow"><div class="ring" style="--p:0"><b>${pct}%</b></div><p><b>${n ? t('Открыто ', 'Unlocked ') + n : t('Пока ничего', 'Nothing yet')}</b>${own ? t('Наведи на значок, чтобы узнать, как его получить.', 'Hover an icon to see how to get it.') : t('Свои достижения игры появятся, когда она начнёт их передавать в Hub.', 'Game achievements show up once the game reports them to Hub.')}</p></div>`;
-    const ic = el('div', 'icons');
-    list.slice().sort((a, b) => b.got - a.got).forEach(a => ic.append(el('div', 'ic' + (a.got ? ' got' : ''), `${esc(a.icon)}<div class="tip"><b>${esc(a.name)}</b>${esc(a.desc)}</div>`)));
+    ab.innerHTML = `<div class="cap">${own ? t('Достижения игры', 'Game achievements') : t('Достижения Hub', 'Hub achievements')}<em>${n} ${t('из', 'of')} ${list.length}</em></div><div class="bar"><i></i></div>`;
+    const ic = el('div', 'alist');
+    if (!list.length) ic.append(el('div', 'empty', t('Игра пока не передаёт достижения в Hub.', 'The game does not report achievements yet.')));
+    list.slice().sort((a, b) => b.got - a.got).forEach(a => ic.append(el('div', 'al' + (a.got ? ' got' : ''), `${I(a.got ? 'trophy' : 'lock')}<div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`)));
     ab.append(ic); L.append(ab);
-    requestAnimationFrame(() => setTimeout(() => { const r = ab.querySelector('.ring'); if (r) r.style.setProperty('--p', pct); }, 250));
+    requestAnimationFrame(() => setTimeout(() => { const r = ab.querySelector('.bar i'); if (r) r.style.width = pct + '%'; }, 60));
   }
   // ---------- правая колонка: профиль, недавние, позвать в игру ----------
   function right() {
@@ -49,14 +51,13 @@
     const pb = el('div', 'glass box pf');
     if (H && H.me) {
       const p = Math.max(0, Math.min(1, (H.me.xp - H.me.base) / Math.max(1, H.me.next - H.me.base)));
-      pb.innerHTML = `<div class="lvwrap"><svg viewBox="0 0 112 112"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs><circle class="bgc" cx="56" cy="56" r="52"/><circle class="fg" cx="56" cy="56" r="52" style="stroke-dashoffset:327"/></svg>${ava(H.me, 'xl')}<span class="lv">${t('Ур.', 'Lv.')} ${H.me.level}</span></div><h2>${esc(H.me.nick)}</h2><p>${H.me.xp} XP · ${t('ещё', 'next in')} ${H.me.next - H.me.xp}</p>`;
-      requestAnimationFrame(() => setTimeout(() => { const c = pb.querySelector('.fg'); if (c) c.style.strokeDashoffset = String(327 * (1 - p)); }, 200));
-    } else pb.innerHTML = `<div class="empty"><b>👤</b>${t('Войди в Hub — будут уровень, друзья и чат.', 'Sign in to Hub for levels, friends and chat.')}</div>`;
+      pb.innerHTML = `${ava(H.me, 'xl')}<div><h2>${esc(H.me.nick)}</h2><p><span class="lvb">${H.me.level}</span>${H.me.xp} XP, ${t('до уровня ещё', 'next level in')} ${H.me.next - H.me.xp}</p><div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div></div>`;
+    } else pb.innerHTML = `<div class="empty">${I('user')}${t('Войди в Hub, и здесь будут уровень, друзья и чат.', 'Sign in to Hub for levels, friends and chat.')}</div>`;
     R.append(pb);
     if (H && H.recent && H.recent.length) {
       const rb = el('div', 'glass box', `<div class="cap">${t('Недавно открыто', 'Recently unlocked')}</div>`);
       const rc = el('div', 'recent');
-      H.recent.slice(0, 3).forEach(a => rc.append(el('div', 'rc', `<i>${esc(a.icon)}</i><div><b>${esc(a.name)}</b><small>${new Date(a.at).toLocaleDateString(en() ? 'en-GB' : 'ru-RU')}</small></div>`)));
+      H.recent.slice(0, 3).forEach(a => rc.append(el('div', 'rc', `${I('trophy')}<div><b>${esc(a.name)}</b><small>${new Date(a.at).toLocaleDateString(en() ? 'en-GB' : 'ru-RU')}</small></div>`)));
       rb.append(rc); R.append(rb);
     }
     const g = G(), on = (H && H.friends || []).filter(f => f.online && f.playing !== g.name);
@@ -64,16 +65,16 @@
       const ib = el('div', 'glass box', `<div class="cap">${t('Позвать в ', 'Invite to ')}${esc(g.name)}</div>`);
       const il = el('div', 'invl');
       if (!on.length) il.append(el('p', 'empty', t('Сейчас никого из друзей нет в сети.', 'No friends online right now.')));
-      on.forEach(f => { const b = el('button', invited[f.id] ? 'sent' : '', `${ava(f)}${esc(f.nick)}`); b.onclick = () => { invited[f.id] = 1; hub.ovAct({ kind: 'send', to: f.id, body: '🎮 invite:' + g.id }); sfx.msg(); b.classList.add('sent'); b.lastChild.textContent = ' ✓'; }; il.append(b); });
+      on.forEach(f => { const b = el('button', invited[f.id] ? 'sent' : '', `${ava(f)}${esc(f.nick)}<span class="r">${invited[f.id] ? t('позван', 'invited') : t('позвать', 'invite')}</span>`); b.onclick = () => { invited[f.id] = 1; hub.ovAct({ kind: 'send', to: f.id, body: '🎮 invite:' + g.id }); sfx.msg(); b.classList.add('sent'); b.querySelector('.r').textContent = t('позван', 'invited'); }; il.append(b); });
       ib.append(il); R.append(ib);
     }
   }
   // ---------- центр: вкладки ----------
   function tabs() {
     const unread = (H && H.friends || []).reduce((a, f) => a + (f.unread || 0), 0);
-    const T = [['friends', '👥', t('Друзья', 'Friends'), unread], ['web', '🌐', t('Браузер', 'Browser')], ['notes', '📝', t('Заметки', 'Notes')], ['gallery', '🖼', t('Галерея', 'Gallery')]];
+    const T = [['friends', 'friends', t('Друзья', 'Friends'), unread], ['web', 'globe', t('Браузер', 'Browser')], ['notes', 'note', t('Заметки', 'Notes')], ['gallery', 'image', t('Галерея', 'Gallery')]];
     const n = $('#tabs'); n.innerHTML = '';
-    T.forEach(([k, i, name, badge]) => { const b = el('button', tab === k ? 'on' : '', `${i} ${name}${badge ? `<em>${badge}</em>` : ''}`); b.onclick = () => { tab = k; sfx.click(); mid(); dock(); }; n.append(b); });
+    T.forEach(([k, i, name, badge]) => { const b = el('button', tab === k ? 'on' : '', `${I(i)}${name}${badge ? `<em>${badge}</em>` : ''}`); b.onclick = () => { tab = k; sfx.click(); mid(); }; n.append(b); });
   }
   function mid() {
     tabs();
@@ -85,8 +86,8 @@
   }
   function friendsPane(P) {
     const fr = (H && H.friends) || [];
-    if (!H || !H.me) { P.append(el('div', 'empty', `<b>👥</b>${t('Войди в аккаунт в Hub, чтобы видеть друзей и переписываться прямо из игры.', 'Sign in to Hub to see friends and chat right from the game.')}`)); return; }
-    if (!fr.length) { P.append(el('div', 'empty', `<b>🤝</b>${t('Друзей пока нет. Добавь их в Hub → Друзья по нику.', 'No friends yet. Add them in Hub → Friends by nickname.')}`)); return; }
+    if (!H || !H.me) { P.append(el('div', 'empty', `${I('friends')}${t('Войди в аккаунт в Hub, чтобы видеть друзей и переписываться прямо из игры.', 'Sign in to Hub to see friends and chat right from the game.')}`)); return; }
+    if (!fr.length) { P.append(el('div', 'empty', `${I('friends')}${t('Друзей пока нет. Добавь их в Hub → Друзья по нику.', 'No friends yet. Add them in Hub → Friends by nickname.')}`)); return; }
     const w = el('div', 'fwrap'), fl = el('div', 'fl');
     const g = G();
     fr.forEach(f => {
@@ -100,15 +101,15 @@
     if (!thread) thread = { id: fr[0].id, msgs: null }, hub.ovAct({ kind: 'thread', to: fr[0].id });
     const f = fr.find(x => x.id === thread.id) || fr[0];
     const hh = el('div', 'chh', `${ava(f)}<span><b>${esc(f.nick)}</b><small>${esc(f.online ? (f.playing ? t('играет в ', 'playing ') + f.playing : t('в сети', 'online')) : t('не в сети', 'offline'))}</small></span>`);
-    const cb = el('button', 'b', '📞 ' + t('Звонок', 'Call')); cb.onclick = () => hub.ovAct({ kind: 'call', to: f.id });
+    const cb = el('button', 'b', I('phone') + t('Позвонить', 'Call')); cb.onclick = () => hub.ovAct({ kind: 'call', to: f.id });
     hh.append(cb); cp.append(hh);
     const ms = el('div', 'msgs');
     (thread.msgs || []).forEach(m => ms.append(msgEl(m)));
-    if (thread.msgs && !thread.msgs.length) ms.append(el('div', 'empty', t('Напиши первым 👋', 'Say hi first 👋')));
+    if (thread.msgs && !thread.msgs.length) ms.append(el('div', 'empty', t('Сообщений пока нет.', 'No messages yet.')));
     if (!thread.msgs) ms.append(el('div', 'empty', '…'));
     cp.append(ms);
     const sd = el('div', 'send'); const i = el('input'); i.placeholder = t('Сообщение…', 'Message…'); i.maxLength = 2000;
-    const b = el('button', 'b acc', '➤');
+    const b = el('button', 'b acc', I('send'));
     const go = () => { const v = i.value.trim(); if (!v) return; hub.ovAct({ kind: 'send', to: thread.id, body: v }); thread.msgs = [...(thread.msgs || []), { mine: true, body: v }]; sfx.click(); mid(); setTimeout(() => { const n = document.querySelector('.send input'); n && n.focus(); }, 0); };
     b.onclick = go; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') close(); };
     sd.append(i, b); cp.append(sd); w.append(cp); P.append(w);
@@ -121,7 +122,7 @@
       if (p) {
         const d = el('div', 'inv' + (m.mine ? ' mine' : ''), `<img src="${esc(p.img)}" alt=""><div><b>${m.mine ? t('Ты позвал в ', 'You invited to ') : t('Зовёт в ', 'Invites you to ')}${esc(p.name)}</b><small>${t('приглашение в игру', 'game invite')}</small></div>`);
         d.style.setProperty('--c', p.color);
-        if (!m.mine) { const b = el('button', 'b acc', '▶ ' + t('Играть', 'Play')); b.onclick = async () => { if (!(await hub.ovLaunch(p.id))) hub.ovOpenHub(); }; d.append(b); }
+        if (!m.mine) { const b = el('button', 'b acc', I('play') + t('Играть', 'Play')); b.onclick = async () => { if (!(await hub.ovLaunch(p.id))) hub.ovOpenHub(); }; d.append(b); }
         return d;
       }
     }
@@ -138,29 +139,25 @@
   }
   async function galleryPane(P) {
     const row = el('div', 'brow');
-    const s1 = el('button', 'b acc', '📷 ' + t('Скриншот', 'Screenshot')); s1.onclick = doShot;
-    const s2 = el('button', 'b', '🎬 ' + t('Клип 30 с', '30 s clip')); s2.onclick = () => { if (!D.clips) { s2.textContent = t('Включи клипы в настройках Hub', 'Turn on clips in Hub settings'); return; } hub.ovClip(); };
+    const s1 = el('button', 'b acc', I('camera') + t('Скриншот', 'Screenshot')); s1.onclick = doShot;
+    const s2 = el('button', 'b', I('film') + t('Клип 30 с', '30 s clip')); s2.onclick = () => { if (!D.clips) { s2.textContent = t('Включи клипы в настройках Hub', 'Turn on clips in Hub settings'); return; } hub.ovClip(); };
     const s3 = el('button', 'b', t('Скриншоты', 'Screenshots')); s3.onclick = () => hub.ovShots();
     const s4 = el('button', 'b', t('Клипы', 'Clips')); s4.onclick = () => hub.ovClips();
     row.append(s1, s2, s3, s4); P.append(row);
     const g = el('div', 'gal'); P.append(g);
     gallery = await hub.ovGallery().catch(() => []);
-    if (!gallery.length) g.append(el('div', 'empty', `<b>🖼</b>${t('Здесь появятся скриншоты (Shift+F12) и клипы (Shift+F11).', 'Screenshots (Shift+F12) and clips (Shift+F11) show up here.')}`));
-    gallery.forEach(x => { const d = el('div', '', x.kind === 'clip' ? `<video src="${esc(x.url)}" muted preload="metadata"></video><small>🎬 ${esc(x.name)}</small>` : `<img src="${esc(x.url)}" alt=""><small>${esc(x.name)}</small>`); d.onclick = () => hub.ovOpenFile(x.path); if (x.kind === 'clip') { d.onmouseenter = () => d.firstChild.play().catch(() => {}); d.onmouseleave = () => d.firstChild.pause(); } g.append(d); });
+    if (!gallery.length) g.append(el('div', 'empty', `${I('image')}${t('Здесь появятся скриншоты (Shift+F12) и клипы (Shift+F11).', 'Screenshots (Shift+F12) and clips (Shift+F11) show up here.')}`));
+    gallery.forEach(x => { const d = el('div', '', x.kind === 'clip' ? `<video src="${esc(x.url)}" muted preload="metadata"></video><small>${I('film')}${esc(x.name)}</small>` : `<img src="${esc(x.url)}" alt=""><small>${esc(x.name)}</small>`); d.onclick = () => hub.ovOpenFile(x.path); if (x.kind === 'clip') { d.onmouseenter = () => d.firstChild.play().catch(() => {}); d.onmouseleave = () => d.firstChild.pause(); } g.append(d); });
   }
   // ---------- док ----------
   function dock() {
     const d = $('#dock'); d.innerHTML = '';
-    const add = (i, name, fn, cls = '', key = '') => { const b = el('button', cls, `${i}<span>${name}${key ? `<kbd>${key}</kbd>` : ''}</span>`); b.onclick = fn; d.append(b); };
-    add('👥', t('Друзья', 'Friends'), () => { tab = 'friends'; mid(); dock(); }, tab === 'friends' ? 'on' : '');
-    add('🌐', t('Браузер', 'Browser'), () => { tab = 'web'; mid(); dock(); }, tab === 'web' ? 'on' : '');
-    add('📝', t('Заметки', 'Notes'), () => { tab = 'notes'; mid(); dock(); }, tab === 'notes' ? 'on' : '');
-    add('🖼', t('Галерея', 'Gallery'), () => { tab = 'gallery'; mid(); dock(); }, tab === 'gallery' ? 'on' : '');
-    d.append(el('i', 'dsep'));
-    add('📷', t('Скриншот', 'Screenshot'), doShot, '', 'Shift+F12');
-    if (D.clips) add('🎬', t('Клип', 'Clip'), () => hub.ovClip(), '', 'Shift+F11');
-    add('🏠', t('Открыть Hub', 'Open Hub'), () => hub.ovOpenHub());
-    add('✕', t('Вернуться в игру', 'Back to game'), close, 'x', D.key || 'Shift+Tab');
+    const add = (i, name, fn, key = '') => { const b = el('button', '', `${I(i)}${name}${key ? ` <kbd>${key}</kbd>` : ''}`); b.onclick = fn; d.append(b); };
+    add('camera', t('Скриншот', 'Screenshot'), doShot, 'Shift+F12');
+    if (D.clips) add('film', t('Сохранить клип', 'Save clip'), () => hub.ovClip(), 'Shift+F11');
+    add('image', t('Галерея', 'Gallery'), () => { tab = 'gallery'; mid(); });
+    d.append(el('i', 'grow'));
+    add('home', t('Открыть Hub', 'Open Hub'), () => hub.ovOpenHub());
   }
   async function doShot() { sfx.click(); const f = await hub.ovShot(); if (f) { const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); if (tab === 'gallery') mid(); } }
 

@@ -8,36 +8,43 @@
 
   // ---------- достижения ----------
   const ACH = [
-    ['first_install', '📦', 'Первая установка', 'First install', 'Скачай любой проект', 'Install any project', 20],
-    ['collector', '🗂', 'Коллекционер', 'Collector', 'Установи 4 проекта', 'Install 4 projects', 60],
-    ['updater', '🔄', 'Всегда свежее', 'Always fresh', 'Обнови проект до новой версии', 'Update a project', 25],
+    ['first_install', 'plus', 'Первая установка', 'First install', 'Скачай любой проект', 'Install any project', 20],
+    ['collector', 'image', 'Коллекционер', 'Collector', 'Установи 4 проекта', 'Install 4 projects', 60],
+    ['updater', 'check', 'Всегда свежее', 'Always fresh', 'Обнови проект до новой версии', 'Update a project', 25],
     ['first_play', '▶', 'Поехали!', 'Here we go!', 'Запусти игру из Hub', 'Launch a game from Hub', 20],
-    ['play_phonelogy', '📱', 'Мастер на все руки', 'Handyman', 'Запусти PhoneLogy', 'Launch PhoneLogy', 15],
-    ['play_flashlab', '⚡', 'fastboot flash', 'fastboot flash', 'Запусти Flash Lab 7', 'Launch Flash Lab 7', 15],
-    ['play_techshop', '🖥', 'Разгон', 'Overclock', 'Запусти TechShop', 'Launch TechShop', 15],
-    ['play_techverse', '🧩', 'Открыватель кейсов', 'Case opener', 'Запусти TechVerse', 'Launch TechVerse', 15],
-    ['play_mess', '💬', 'На связи', 'Online', 'Открой miron1126mess', 'Open miron1126mess', 15],
-    ['play_1h', '⏱', 'Час в деле', 'An hour in', 'Наиграй 1 час', 'Play for 1 hour', 30],
-    ['play_10h', '🔥', 'Затянуло', 'Hooked', 'Наиграй 10 часов', 'Play for 10 hours', 80],
-    ['play_50h', '👑', 'Легенда мастерской', 'Workshop legend', 'Наиграй 50 часов', 'Play for 50 hours', 200],
-    ['night', '🌙', 'Ночная смена', 'Night shift', 'Запусти игру с 0 до 5 утра', 'Launch a game between 0 and 5 AM', 25, 1],
-    ['web', '🌐', 'Без установки', 'No install', 'Сыграй в браузере', 'Play in the browser', 10],
-    ['tour', '🧭', 'Экскурсия', 'Grand tour', 'Открой страницы всех 6 проектов', 'Visit all 6 project pages', 30],
-    ['news5', '📰', 'В курсе', 'Up to date', 'Открой новости 5 раз', 'Open news 5 times', 15],
-    ['blog', '✍', 'Читатель блога', 'Blog reader', 'Прочитай пост в дев-блоге', 'Read a dev blog post', 10],
-    ['theme', '🎨', 'Дизайнер', 'Designer', 'Смени тему', 'Change the theme', 10],
-    ['lang', '🌍', 'Полиглот', 'Polyglot', 'Переключи язык', 'Switch the language', 10],
-    ['streak3', '📅', 'Три дня подряд', 'Three in a row', 'Открывай Hub 3 дня подряд', 'Open Hub 3 days in a row', 30],
-    ['streak7', '🗓', 'Неделя с Hub', 'A week with Hub', 'Открывай Hub 7 дней подряд', 'Open Hub 7 days in a row', 70],
-    ['pioneer', '🚀', 'Первопроходец', 'Pioneer', 'Пользуйся Hub до 2027 года', 'Use Hub before 2027', 50, 1],
-    ['signup', '🪪', 'Свой человек', 'One of us', 'Создай аккаунт', 'Create an account', 40],
-    ['avatar', '🖼', 'Новое лицо', 'New face', 'Настрой аватар', 'Customize your avatar', 15],
-    ['friend1', '🤝', 'Первый друг', 'First friend', 'Добавь друга', 'Add a friend', 30],
-    ['friend5', '👥', 'Компания', 'Squad', '5 друзей', '5 friends', 70],
-    ['chat1', '✉', 'Привет!', 'Hello!', 'Отправь сообщение', 'Send a message', 15],
-    ['chat100', '📨', 'Болтун', 'Chatterbox', 'Отправь 100 сообщений', 'Send 100 messages', 80],
-    ['call1', '📞', 'Алло?', 'Hello?', 'Позвони другу', 'Call a friend', 30],
-    ['secret', '🥚', 'Пасхалка', 'Easter egg', 'Нажми на логотип 7 раз', 'Click the logo 7 times', 25, 1]
+    ['play_phonelogy', 'pad', 'Мастер на все руки', 'Handyman', 'Запусти PhoneLogy', 'Launch PhoneLogy', 15],
+    ['play_flashlab', 'pad', 'fastboot flash', 'fastboot flash', 'Запусти Flash Lab 7', 'Launch Flash Lab 7', 15],
+    ['play_techshop', 'pad', 'Разгон', 'Overclock', 'Запусти TechShop', 'Launch TechShop', 15],
+    ['play_techverse', 'pad', 'Открыватель кейсов', 'Case opener', 'Запусти TechVerse', 'Launch TechVerse', 15],
+    ['play_mess', 'send', 'На связи', 'Online', 'Открой miron1126mess', 'Open miron1126mess', 15],
+    ['play_1h', 'clock', 'Час в деле', 'An hour in', 'Наиграй 1 час', 'Play for 1 hour', 30],
+    ['play_10h', 'clock', 'Затянуло', 'Hooked', 'Наиграй 10 часов', 'Play for 10 hours', 80],
+    ['play_50h', 'star', 'Легенда мастерской', 'Workshop legend', 'Наиграй 50 часов', 'Play for 50 hours', 200],
+    ['night', 'clock', 'Ночная смена', 'Night shift', 'Запусти игру с 0 до 5 утра', 'Launch a game between 0 and 5 AM', 25, 1],
+    ['web', 'globe', 'Без установки', 'No install', 'Сыграй в браузере', 'Play in the browser', 10],
+    ['tour', 'flag', 'Экскурсия', 'Grand tour', 'Открой страницы всех 6 проектов', 'Visit all 6 project pages', 30],
+    ['news5', 'note', 'В курсе', 'Up to date', 'Открой новости 5 раз', 'Open news 5 times', 15],
+    ['blog', 'note', 'Читатель блога', 'Blog reader', 'Прочитай пост в дев-блоге', 'Read a dev blog post', 10],
+    ['theme', 'edit', 'Дизайнер', 'Designer', 'Смени тему', 'Change the theme', 10],
+    ['lang', 'globe', 'Полиглот', 'Polyglot', 'Переключи язык', 'Switch the language', 10],
+    ['streak3', 'check', 'Три дня подряд', 'Three in a row', 'Открывай Hub 3 дня подряд', 'Open Hub 3 days in a row', 30],
+    ['streak7', 'check', 'Неделя с Hub', 'A week with Hub', 'Открывай Hub 7 дней подряд', 'Open Hub 7 days in a row', 70],
+    ['pioneer', 'flag', 'Первопроходец', 'Pioneer', 'Пользуйся Hub до 2027 года', 'Use Hub before 2027', 50, 1],
+    ['signup', 'user', 'Свой человек', 'One of us', 'Создай аккаунт', 'Create an account', 40],
+    ['avatar', 'user', 'Новое лицо', 'New face', 'Настрой аватар', 'Customize your avatar', 15],
+    ['friend1', 'friends', 'Первый друг', 'First friend', 'Добавь друга', 'Add a friend', 30],
+    ['friend5', 'friends', 'Компания', 'Squad', '5 друзей', '5 friends', 70],
+    ['chat1', 'send', 'Привет!', 'Hello!', 'Отправь сообщение', 'Send a message', 15],
+    ['chat100', 'send', 'Болтун', 'Chatterbox', 'Отправь 100 сообщений', 'Send 100 messages', 80],
+    ['call1', 'phone', 'Алло?', 'Hello?', 'Позвони другу', 'Call a friend', 30],
+    ['secret', 'star', 'Пасхалка', 'Easter egg', 'Нажми на логотип 7 раз', 'Click the logo 7 times', 25, 1],
+    ['showcase', 'trophy', 'Витрина', 'Showcase', 'Собери витрину в профиле', 'Set up your profile showcase', 20],
+    ['dressed', 'edit', 'При параде', 'Dressed up', 'Поставь фон и рамку профиля', 'Pick a profile background and frame', 20],
+    ['photo', 'camera', 'Своё фото', 'Own photo', 'Загрузи свою аватарку', 'Upload your own avatar', 20],
+    ['wall1', 'edit', 'Автограф', 'Autograph', 'Оставь комментарий в чужом профиле', "Comment on someone's profile", 20],
+    ['top10', 'trophy', 'В десятке', 'Top ten', 'Попади в топ-10 по уровню', 'Reach the top 10 by level', 60],
+    ['ev_hub2', 'flag', 'Запуск Hub 2', 'Hub 2 launch', 'Зайди в Hub в первые две недели 2.x', 'Open Hub in the first two weeks of 2.x', 30],
+    ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
   const A = id => ACH.find(a => a[0] === id);
   const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -55,7 +62,7 @@
     syncXP();
   }
   function achToast(a) {
-    const d = C.el('div', 'achpop', `<i>${a[1]}</i><div><small>${t2('Достижение открыто', 'Achievement unlocked')} · +${a[6]} XP</small><b>${C.escHTML(L() ? a[3] : a[2])}</b></div>`);
+    const d = C.el('div', 'achpop', `<i>${ICON(a[1])}</i><div><small>${t2('Достижение открыто', 'Achievement unlocked')} · +${a[6]} XP</small><b>${C.escHTML(L() ? a[3] : a[2])}</b></div>`);
     document.body.append(d);
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400);
   }
@@ -70,7 +77,10 @@
     if (inst.length >= 4) unlock('collector');
     const h = totalPlay() / 3600000;
     if (h >= 1) unlock('play_1h'); if (h >= 10) unlock('play_10h'); if (h >= 50) unlock('play_50h');
-    if (new Date().getFullYear() < 2027) unlock('pioneer');
+    const now = new Date();
+    if (now.getFullYear() < 2027) unlock('pioneer');
+    if (now < new Date('2026-12-15')) unlock('ev_hub2');
+    if (now >= new Date('2026-12-25') && now < new Date('2027-01-11')) unlock('ev_ny27');
   }
   function track(ev, data) {
     if (ev === 'install') { unlock('first_install'); if (data && data.update) unlock('updater'); checkAll(); }
@@ -260,10 +270,10 @@
     box.innerHTML = `<audio id="callAudio" autoplay></audio>${avatarHTML(p, 'big')}<div class="ci"><b>${C.escHTML(p.nick)}</b><small class="ct">${st}</small></div><div class="cb"></div>`;
     const cb = box.querySelector('.cb');
     const btn = (cls, txt, fn) => { const b = C.el('button', 'cbtn ' + cls, txt); b.onclick = fn; cb.append(b); return b; };
-    if (call.st === 'incoming') { btn('ok', '📞', accept); btn('no', '✕', decline); }
+    if (call.st === 'incoming') { btn('ok', ICON('phone'), accept); btn('no', ICON('close'), decline); }
     else {
-      if (call.st === 'on') { const m = btn('mute', '🎙', () => { const tr = call.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); }); }
-      btn('no', '✕', () => hang(true));
+      if (call.st === 'on') { const m = btn('mute', ICON('mic'), () => { const tr = call.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); }); }
+      btn('no', ICON('close'), () => hang(true));
     }
     if (call.st === 'on' && call.pc) { const a = box.querySelector('#callAudio'); const r = call.pc.getReceivers()[0]; if (r && r.track) { a.srcObject = new MediaStream([r.track]); a.play().catch(() => {}); } }
     if (call.st === 'on') { clearInterval(call.tick); call.tick = setInterval(() => { const ct = box.querySelector('.ct'); if (!call || !ct) return; const s = Math.floor((Date.now() - call.t0) / 1000); ct.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000); }
@@ -271,8 +281,9 @@
 
   // ---------- вёрстка ----------
   function avatarHTML(p, cls = '') {
-    const a = (p && p.avatar) || '?';
-    return `<span class="ava ${cls}" style="--av:${(p && p.color) || '#e0703f'}">${C.escHTML(a)}</span>`;
+    const a = (p && p.avatar) || '?', fr = p && p.frame && p.frame !== 'none' ? ' fr-' + p.frame : '';
+    const url = p && p.avatar_url && p.avatar_url.startsWith(SB_URL + '/storage/') ? p.avatar_url : '';
+    return `<span class="ava ${cls}${fr}${url ? ' pic' : ''}" style="--av:${(p && p.color) || '#e0703f'}">${url ? `<img src="${C.escHTML(url)}" alt="">` : C.escHTML(a)}</span>`;
   }
   function chip() {
     const box = C.el('a', 'acc nav');
@@ -323,7 +334,7 @@
     if (/rate limit/i.test(m)) return t2('Слишком часто, подожди минуту', 'Too many tries, wait a minute');
     return m;
   }
-  const EMO = ['M', '😎', '🦊', '🐱', '🤖', '👾', '🔧', '📱', '⚡', '🎮', '🚀', '🌙', '🔥', '💎', '🐸', '🦉'];
+  const EMO = ['M', 'A', 'B', 'D', 'K', 'N', 'R', 'S', 'T', 'X', 'Z', '7', '9', '#', '?', '!'];
   const COL = ['#e0703f', '#3f8fd2', '#4bb08a', '#a77bd6', '#2fa3b5', '#d4a63a', '#d0533b', '#6c7a89'];
   function renderNick(w) {
     const box = C.el('div', 'auth');
@@ -354,7 +365,7 @@
     list.forEach(a => {
       const has = got[a[0]], hidden = a[7] && !has;
       const c = C.el('div', 'ach' + (has ? ' got' : ''));
-      c.innerHTML = `<i>${hidden ? '?' : a[1]}</i><div><b>${hidden ? t2('Скрытое достижение', 'Hidden achievement') : C.escHTML(L() ? a[3] : a[2])}</b><small>${hidden ? '…' : C.escHTML(L() ? a[5] : a[4])}</small></div><em>${has ? new Date(has).toLocaleDateString(L() ? 'en-GB' : 'ru-RU') : '+' + a[6]}</em>`;
+      c.innerHTML = `<i>${ICON(hidden ? 'lock' : a[1])}</i><div><b>${hidden ? t2('Скрытое достижение', 'Hidden achievement') : C.escHTML(L() ? a[3] : a[2])}</b><small>${hidden ? '…' : C.escHTML(L() ? a[5] : a[4])}</small></div><em>${has ? new Date(has).toLocaleDateString(L() ? 'en-GB' : 'ru-RU') : '+' + a[6]}</em>`;
       g.append(c);
     });
     return g;
@@ -448,7 +459,7 @@
     sec(t2('Заявки', 'Requests'), friends.filter(f => f.incoming), f => {
       const p = profiles[f.id] || { nick: '…' };
       const r = C.el('div', 'fr req', `${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${t2('хочет дружить', 'wants to be friends')}</small></span>`);
-      const y = C.el('button', 'mini ok', '✓'), n = C.el('button', 'mini no', '✕');
+      const y = C.el('button', 'mini ok', ICON('check')), n = C.el('button', 'mini no', ICON('close'));
       y.onclick = async e => { e.stopPropagation(); await sb.from('hub_friends').update({ status: 'accepted' }).eq('a', f.id).eq('b', me.id); await loadFriends(); C.refresh(); };
       n.onclick = async e => { e.stopPropagation(); await sb.from('hub_friends').delete().eq('a', f.id).eq('b', me.id); await loadFriends(); C.refresh(); };
       r.append(y, n); return r;
@@ -478,14 +489,14 @@
     const p = profiles[chatWith] || { nick: '…' };
     const on = online[chatWith];
     box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
-    const callB = C.el('button', 'btn sq', '📞'); callB.title = t2('Позвонить', 'Call'); callB.onclick = () => startCall(chatWith);
-    const invB = C.el('button', 'btn sq', '🎮'); invB.title = t2('Позвать в игру', 'Invite to a game');
+    const callB = C.el('button', 'btn sq', ICON('phone')); callB.title = t2('Позвонить', 'Call'); callB.onclick = () => startCall(chatWith);
+    const invB = C.el('button', 'btn sq', ICON('pad')); invB.title = t2('Позвать в игру', 'Invite to a game');
     invB.onclick = () => {
       const menu = C.el('div', 'invmenu');
       C.PROJECTS.filter(p => !p.mobile).forEach(p => { const x = C.el('button', '', `<img src="${p.img}" alt="">${C.escHTML(p.name)}`); x.onclick = async () => { menu.remove(); await quickSend(chatWith, '🎮 invite:' + p.id); openChat(chatWith); }; menu.append(x); });
       invB.after(menu); setTimeout(() => document.addEventListener('click', function f(e) { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', f); } }), 0);
     };
-    const del = C.el('button', 'btn sq ghost', '✕'); del.title = t2('Удалить из друзей', 'Remove friend');
+    const del = C.el('button', 'btn sq ghost', ICON('close')); del.title = t2('Удалить из друзей', 'Remove friend');
     del.onclick = async () => { if (!confirm(t2('Удалить из друзей?', 'Remove this friend?'))) return; await sb.from('hub_friends').delete().or(`and(a.eq.${me.id},b.eq.${chatWith}),and(a.eq.${chatWith},b.eq.${me.id})`); chatWith = null; await loadFriends(); C.refresh(); };
     box.querySelector('.chead').append(invB, callB, del);
     const ms = box.querySelector('.cmsgs');
@@ -502,10 +513,10 @@
       } else b.querySelector('p').textContent = m.body;
       ms.append(b);
     });
-    if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Напиши первым 👋', 'Say hi first 👋')));
+    if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Сообщений пока нет.', 'No messages yet.')));
     ms.scrollTop = ms.scrollHeight;
     const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = t2('Сообщение…', 'Message…'); inp.maxLength = 2000;
-    const send = C.el('button', 'btn main sq', '➤');
+    const send = C.el('button', 'btn main sq', ICON('send'));
     const doSend = async () => {
       const body = inp.value.trim(); if (!body) return;
       inp.value = '';
@@ -547,6 +558,9 @@
     ovData, quickSend, lastMsgs, call: id => startCall(id),
     async init(ctx) { C = ctx; day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
     chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
-    get user() { return me; }
+    get user() { return me; },
+    _: { get sb() { return sb; }, get me() { return me; }, get prof() { return prof; }, set prof(v) { prof = v; }, get got() { return got; }, get friends() { return friends; }, get online() { return online; },
+      achGrid, ACH, A, xp, level, lvlBase, totalPlay, unlock, avatarHTML, profiles, t2, input, field, editProfile: () => editProfile(), signOut: async () => { if (me.is_anonymous && !confirm(t2('Аккаунт без почты нельзя вернуть после выхода. Выйти?', 'A no-email account cannot be restored after signing out. Sign out?'))) return; await sb.auth.signOut(); onLogout(); },
+      chat: id => { chatWith = id; C.go({ v: 'friends' }); openChat(id); }, call: id => startCall(id), loadFriends, SB_URL }
   };
 })();

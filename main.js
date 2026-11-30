@@ -276,7 +276,7 @@ ipcMain.handle('folder', (_, id) => { const it = state.installed[id]; shell.open
 ipcMain.handle('open', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('settings', (_, s) => {
   state.settings = { ...state.settings, ...s }; saveState();
-  if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark';
+  if (s.theme) nativeTheme.themeSource = ['light', 'paper'].includes(s.theme) ? 'light' : 'dark';
   if ('autostart' in s) applyAutostart();
   if ('tray' in s || 'lang' in s) makeTray();
   if ('overlay' in s || 'ovKey' in s || 'clips' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }

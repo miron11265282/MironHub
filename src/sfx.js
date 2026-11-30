@@ -1,8 +1,10 @@
 // Звуки интерфейса: синтез WebAudio, без файлов
 (function () {
-  let ctx = null, on = true, vol = 0.5, lastHover = 0;
+  let ctx = null, on = true, vol = 0.5, lastHover = 0, pack = 'classic';
   const ac = () => (ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()));
   function tone(f, t, d, type = 'sine', g = 0.15, f2) {
+    if (pack === 'soft') { type = 'sine'; g *= 0.55; f *= 0.8; if (f2) f2 *= 0.8; d *= 1.3; }
+    if (pack === 'retro') { type = 'square'; g *= 0.5; d = Math.min(d, 0.18); f2 = null; }
     const c = ac(), o = c.createOscillator(), a = c.createGain(), at = c.currentTime + t;
     o.type = type; o.frequency.setValueAtTime(f, at);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + d);
@@ -29,5 +31,5 @@
     msg() { tone(988, 0, 0.09, 'sine', 0.12); tone(1319, 0.09, 0.16, 'sine', 0.12); },
     boot() { [196, 294, 392, 587].forEach((f, i) => tone(f, i * 0.11, 0.6, 'triangle', 0.07)); tone(1175, 0.5, 0.7, 'sine', 0.05); }
   };
-  window.sfx = new Proxy(S, { get: (o, k) => (k === 'set' ? (a, v) => { on = a; if (v != null) vol = v; } : () => { if (!on) return; try { o[k](); } catch {} }) });
+  window.sfx = new Proxy(S, { get: (o, k) => (k === 'set' ? (a, v) => { on = a; if (v != null) vol = v; } : k === 'pack' ? p => { pack = p; } : () => { if (!on) return; if (pack === 'click' && !['click', 'toggle', 'err'].includes(k)) return; try { o[k](); } catch {} }) });
 })();

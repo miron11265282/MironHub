@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Hub 2.4: темы, обои и радио",
+   "titleEn": "Hub 2.4: themes, wallpapers and radio",
+   "text": "Шесть тем, живые обои из кадров игр или дорожек платы, компактный режим, четыре звуковых пакета и радио PhoneLogy на 54 песни прямо в Hub. Аватарки можно ставить анимированные (GIF).",
+   "textEn": "Six themes, live wallpapers from game shots or PCB traces, compact mode, four sound packs and the 54-song PhoneLogy radio inside Hub. Animated GIF avatars are supported."
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.3: монеты, магазин, карточки и пропуск",
    "titleEn": "Hub 2.3: coins, store, cards and a pass",
    "text": "Монеты за достижения, время в играх, ежедневную награду и задания. Магазин: цвет ника, титулы, фоны профиля. Карточки из кадров игр собираются в значки. Сезонный пропуск на 20 уровней.",

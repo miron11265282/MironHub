@@ -56,6 +56,7 @@
   }
   const dur = ms => { const m = Math.round((ms || 0) / 6e4); return m < 60 ? m + ' ' + t('min') : (m / 60).toFixed(1).replace('.0', '') + ' ' + t('h'); };
   const toast = msg => { const d = el('div', '', escHTML(msg)); $('#toast').append(d); setTimeout(() => d.remove(), 4200); };
+  window.HUBTOAST = toast;
 
   // Текст и картинка из описания релиза
   function digest(rel, p) {
@@ -387,7 +388,7 @@
     w.append(el('div', 'h-sec', `<h2 style="font-size:30px">${t('settings')}</h2>`));
     const s = el('div', 'set');
     s.append(item(t('lang'), 'Русский / English', seg([['ru', 'RU'], ['en', 'EN']], B.settings.lang, v => setS({ lang: v }))));
-    s.append(item(t('theme'), '', seg([['dark', t('dark')], ['light', t('light')]], B.settings.theme, v => setS({ theme: v }))));
+    VIS.settings(s, item, seg, setS, el);
     const ch = el('button', 'btn', t('change')); ch.onclick = async () => { const d = await hub.pickDir(); if (d) { B.lib = d; refresh(); } };
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
@@ -425,7 +426,7 @@
   async function setS(o) { if (o.theme && o.theme !== B.settings.theme) ACC.track('theme'); if (o.lang && o.lang !== B.settings.lang) ACC.track('lang'); B.settings = await hub.settings(o); sfx.set(B.settings.sound !== false); applyS(); refresh(); }
   function applyS() {
     document.documentElement.dataset.l = B.settings.lang;
-    document.documentElement.dataset.theme = B.settings.theme;
+    VIS.apply(B.settings, L);
     document.documentElement.lang = B.settings.lang;
     $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   }

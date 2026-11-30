@@ -12,6 +12,7 @@
 ## 🇷🇺 Что умеет
 
 - **Аккаунт как в Steam:** профиль, уровень, 30 достижений (есть скрытые)
+- **Оверлей Shift+Tab поверх игры:** время сессии и всего, достижения, друзья и чат, заметки, скриншоты (Shift+F12)
 - **Друзья:** статус «в сети / играет в…», сообщения и голосовые звонки
 - **Заставка, звуки, трей и автозапуск**, витрина «Скоро», дев-блог
 - **У каждого проекта свой мир:** мастерская PhoneLogy, терминал Flash Lab, ЭЛТ-монитор TechShop, звёзды Нумерологии, Metro у mess и TechVerse
@@ -50,6 +51,13 @@ npm run dist       # собрать под свою систему
 ```
 
 Сборка и релиз — workflow **Build** (вручную или при изменении `package.json` в main): Windows (Setup + Portable), Linux AppImage, Mac dmg. Новости Hub — в `news.json`, приложение читает его прямо из main, без новой сборки. Список проектов — `src/projects.js`.
+
+**Достижения игры в оверлее.** Игра может писать файл `%APPDATA%/MironHub/games/<id>.json` (Mac: `~/Library/Application Support/MironHub/games`, Linux: `~/.config/MironHub/games`), где `<id>` — phonelogy, flashlab, techshop, techverse, mess:
+
+```json
+{ "level": 12, "money": "$4 300",
+  "achievements": [ { "id": "first_fix", "icon": "🔧", "name": "Первый ремонт", "desc": "Почини телефон", "got": true } ] }
+```
 
 ---
 

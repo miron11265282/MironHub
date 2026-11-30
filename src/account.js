@@ -167,6 +167,7 @@
         if (chatWith === m.from_id && C.cur().v === 'friends') { chatMsgs.push(m); sb.from('hub_messages').update({ read: true }).eq('id', m.id).then(() => {}); drawChat(); }
         else { unread[m.from_id] = (unread[m.from_id] || 0) + 1; C.rail(); }
         sfx.msg();
+        hub.ovData && hub.ovData({ ...ovData(), msg: { from: m.from_id, body: m.body } });
         const p = profiles[m.from_id];
         C.toast(`${p ? p.nick : '…'}: ${m.body.slice(0, 80)}`);
         hub.notify(p ? p.nick : 'Miron Hub', m.body);
@@ -508,7 +509,30 @@
     box.querySelector('.cin2').append(inp, send);
   }
 
+  // ---------- данные для оверлея ----------
+  function ovData() {
+    const x = xp(), l = level(x);
+    const fr = friends.filter(f => f.status === 'accepted').map(f => { const p = profiles[f.id] || {}; const on = online[f.id]; return { id: f.id, nick: p.nick || '…', avatar: p.avatar || '?', color: p.color || '#888', online: !!on, playing: on && on.playing || null, unread: unread[f.id] || 0 }; })
+      .sort((a, b) => (b.online - a.online) || (b.unread - a.unread));
+    const recent = Object.entries(got).filter(([k]) => A(k)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, at]) => { const a = A(k); return { id: k, icon: a[1], name: L() ? a[3] : a[2], at }; });
+    const per = {};
+    for (const p of C.PROJECTS) { const a = A('play_' + p.id); if (a) per[p.id] = { icon: a[1], name: L() ? a[3] : a[2], desc: L() ? a[5] : a[4], got: !!got[a[0]] }; }
+    const next = ACH.filter(a => !got[a[0]] && !a[7]).slice(0, 4).map(a => ({ icon: a[1], name: L() ? a[3] : a[2], desc: L() ? a[5] : a[4], xp: a[6] }));
+    return { me: prof ? { nick: prof.nick, avatar: prof.avatar, color: prof.color, level: l, xp: x, next: lvlBase(l + 1), base: lvlBase(l) } : null, friends: fr, recent, per, next, got: Object.keys(got).filter(A).length, total: ACH.length };
+  }
+  async function quickSend(to, body) {
+    if (!me || !body) return;
+    const r = await sb.from('hub_messages').insert({ to_id: to, body: body.slice(0, 2000) }).select().single();
+    if (!r.error) { if (chatWith === to) chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); unlock('chat1'); if (stats.sent >= 100) unlock('chat100'); }
+  }
+  async function lastMsgs(id) {
+    if (!me) return [];
+    const r = await sb.from('hub_messages').select('*').or(`and(from_id.eq.${me.id},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${me.id})`).order('created_at', { ascending: false }).limit(12);
+    return (r.data || []).reverse().map(m => ({ mine: m.from_id === me.id, body: m.body, at: m.created_at }));
+  }
+
   window.ACC = {
+    ovData, quickSend, lastMsgs, call: id => startCall(id),
     async init(ctx) { C = ctx; day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
     chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
     get user() { return me; }

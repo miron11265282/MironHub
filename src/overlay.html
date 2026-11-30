@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru" data-l="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'">
+<title>Miron Hub Overlay</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="ov">
+  <header>
+    <div class="brand"><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="16" fill="#c4552d"/><path d="M17 44V21h5.5L32 33.5 41.5 21H47v23h-6V31.5L32 43l-9-11.5V44z" fill="#fff8ec"/></svg><b>Miron Hub</b></div>
+    <div id="gname"></div>
+    <div class="clock" id="clock"></div>
+    <div class="acts">
+      <button id="bShot" title="Shift+F12"></button>
+      <button id="bHub"></button>
+      <button id="bX" class="x">✕</button>
+    </div>
+  </header>
+  <main id="grid"></main>
+  <footer id="hint"></footer>
+</div>
+<script src="sfx.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

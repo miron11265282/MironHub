@@ -2,6 +2,13 @@
   "items": [
     {
       "date": "2026-12-01",
+      "title": "Hub 1.4: оверлей поверх игры",
+      "titleEn": "Hub 1.4: in-game overlay",
+      "text": "Нажми Shift+Tab в игре: время сессии, достижения, друзья, чат, заметки и скриншоты (Shift+F12).",
+      "textEn": "Press Shift+Tab in a game: session time, achievements, friends, chat, notes and screenshots (Shift+F12)."
+    },
+    {
+      "date": "2026-12-01",
       "title": "Hub 1.3: аккаунты, друзья, сообщения и звонки",
       "titleEn": "Hub 1.3: accounts, friends, messages and calls",
       "text": "Профиль с уровнем, 30 достижений, друзья со статусом «играет в…», чат и голосовые звонки прямо в Hub.",

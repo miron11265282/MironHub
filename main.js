@@ -1,5 +1,5 @@
 // Miron Hub — главный процесс
-const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage, session, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage, session, Notification, globalShortcut, screen, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -228,10 +228,12 @@ function launch(id) {
   else ch = spawn(it.exec, [], { cwd: path.dirname(it.exec), detached: true, stdio: 'ignore' });
   const t0 = Date.now();
   running.set(id, ch);
+  sessions.set(id, t0);
+  hotkeys();
   send('running', { id, on: true });
-  ch.on('error', () => { running.delete(id); send('running', { id, on: false }); });
+  ch.on('error', () => { running.delete(id); sessions.delete(id); hotkeys(); send('running', { id, on: false }); });
   ch.on('exit', () => {
-    running.delete(id);
+    running.delete(id); sessions.delete(id); hotkeys(); if (!running.size) hideOverlay();
     if (state.installed[id]) { state.installed[id].play = (state.installed[id].play || 0) + (Date.now() - t0); state.installed[id].last = Date.now(); saveState(); }
     send('running', { id, on: false });
   });
@@ -277,6 +279,7 @@ ipcMain.handle('settings', (_, s) => {
   if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark';
   if ('autostart' in s) applyAutostart();
   if ('tray' in s || 'lang' in s) makeTray();
+  if ('overlay' in s || 'ovKey' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }
   return state.settings;
 });
 ipcMain.handle('seen', (_, id, tag) => { state.seen[id] = tag; saveState(); });
@@ -299,6 +302,79 @@ ipcMain.handle('notify', (_, title, body) => {
   if (win && OS === 'win') win.flashFrame(true);
 });
 ipcMain.handle('focus', () => showWin());
+
+// ---------- оверлей Shift+Tab поверх игры ----------
+const sessions = new Map();
+let overlay = null, keysOn = false;
+function hotkeys() {
+  const want = running.size > 0 && state.settings.overlay !== false;
+  if (want && !keysOn) {
+    keysOn = globalShortcut.register(state.settings.ovKey || 'Shift+Tab', toggleOverlay);
+    globalShortcut.register('Shift+F12', shot);
+  } else if (!want && keysOn) { globalShortcut.unregisterAll(); keysOn = false; }
+}
+function gameStats(id) {
+  // игры могут писать свои достижения и статистику в общий файл
+  try { return JSON.parse(fs.readFileSync(path.join(app.getPath('appData'), 'MironHub', 'games', id + '.json'), 'utf8')); } catch { return null; }
+}
+function ovPayload() {
+  const games = [...running.keys()].map(id => {
+    const p = P(id), it = state.installed[id] || {};
+    return { id, name: p.name, color: p.color, no: p.no, img: p.img, session: Date.now() - (sessions.get(id) || Date.now()), total: (it.play || 0) + (Date.now() - (sessions.get(id) || Date.now())), last: it.last, tag: it.tag, stats: gameStats(id) };
+  });
+  return { games, lang: state.settings.lang, shots: path.join(app.getPath('pictures'), 'Miron Hub') };
+}
+function toggleOverlay() {
+  if (overlay && overlay.isVisible()) return hideOverlay();
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  if (!overlay) {
+    overlay = new BrowserWindow({
+      x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
+      frame: false, transparent: true, resizable: false, movable: false, skipTaskbar: true, show: false, hasShadow: false,
+      fullscreenable: false, backgroundColor: '#00000000',
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
+    });
+    overlay.setAlwaysOnTop(true, 'screen-saver');
+    overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    overlay.loadFile(path.join(__dirname, 'src', 'overlay.html'));
+    overlay.on('blur', () => {});
+    overlay.on('closed', () => { overlay = null; });
+    overlay.webContents.once('did-finish-load', () => openOverlay(d));
+  } else openOverlay(d);
+}
+function openOverlay(d) {
+  overlay.setBounds(d.bounds);
+  overlay.webContents.send('ov', { ...ovPayload(), hub: null });
+  if (win) win.webContents.send('ovReq');
+  overlay.show(); overlay.focus();
+}
+function hideOverlay() { if (overlay && overlay.isVisible()) { overlay.webContents.send('ovHide'); setTimeout(() => overlay && overlay.hide(), 180); } }
+ipcMain.on('ovData', (_, d) => { if (overlay) overlay.webContents.send('ovHub', d); });
+ipcMain.on('ovAct', (_, a) => { if (win) win.webContents.send('ovAct', a); });
+ipcMain.handle('ovClose', () => hideOverlay());
+ipcMain.handle('ovOpenHub', () => { hideOverlay(); showWin(); });
+async function shot() {
+  try {
+    const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const vis = overlay && overlay.isVisible();
+    if (vis) overlay.hide();
+    await new Promise(r => setTimeout(r, 120));
+    const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: d.size.width * d.scaleFactor, height: d.size.height * d.scaleFactor } });
+    const s = src.find(x => String(x.display_id) === String(d.id)) || src[0];
+    const dir = path.join(app.getPath('pictures'), 'Miron Hub');
+    await fsp.mkdir(dir, { recursive: true });
+    const game = [...running.keys()][0] || 'hub';
+    const f = path.join(dir, `${game}-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}.png`);
+    await fsp.writeFile(f, s.thumbnail.toPNG());
+    if (vis) overlay.show();
+    if (overlay) overlay.webContents.send('ovShot', f);
+    try { new Notification({ title: 'Miron Hub', body: (state.settings.lang === 'en' ? 'Screenshot saved' : 'Скриншот сохранён') + ': ' + path.basename(f) }).show(); } catch {}
+    return f;
+  } catch (e) { return null; }
+}
+ipcMain.handle('ovShot', () => shot());
+ipcMain.handle('ovShots', () => shell.openPath(path.join(app.getPath('pictures'), 'Miron Hub')));
+app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ---------- обновление самого лаунчера ----------
 let updater = null;

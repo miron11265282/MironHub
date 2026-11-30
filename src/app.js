@@ -389,6 +389,7 @@
     tg('sound', L() ? 'Sounds' : 'Звуки', L() ? 'Clicks, launch and download sounds' : 'Клики, звук запуска и загрузки');
     tg('splash', L() ? 'Splash screen' : 'Заставка', L() ? 'Logo animation on start' : 'Анимация логотипа при запуске');
     tg('tray', L() ? 'Tray icon' : 'Значок в трее', L() ? 'Closing the window keeps Hub near the clock' : 'Крестик прячет Hub к часам, игры можно запускать оттуда');
+    { const b = el('button', 'sw' + (B.settings.overlay !== false ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ overlay: B.settings.overlay === false }); }; s.append(item(L() ? 'In-game overlay (Shift+Tab)' : 'Оверлей в игре (Shift+Tab)', L() ? 'Playtime, achievements, friends and chat on top of the game. Shift+F12 takes a screenshot' : 'Время, достижения, друзья и чат поверх игры. Shift+F12 — скриншот', b)); }
     if (B.os !== 'linux') tg('autostart', L() ? 'Start with system' : 'Автозапуск', L() ? 'Hub starts hidden in the tray' : 'Hub стартует вместе с системой, тихо в трее');
     const cu = el('button', 'btn', t('check')); cu.onclick = () => hub.checkHub();
     s.append(item(t('hubUpd'), `${t('ver')} ${escHTML(B.version)} · ${t('sysinfo')}: ${B.os} ${B.arch || ''}`, cu));
@@ -471,6 +472,12 @@
       if (d.st === 'ready') { u.innerHTML = `${t('hubReady')} ${escHTML(d.v || '')}`; const b = el('button', '', t('restart')); b.onclick = () => hub.hubRestart(); u.append(b); }
     });
     $('.brand').onclick = () => ACC.track('logo');
+    hub.on('ovReq', () => hub.ovData(ACC.ovData()));
+    hub.on('ovAct', async x => {
+      if (x.kind === 'send') { await ACC.quickSend(x.to, x.body); hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } }); }
+      if (x.kind === 'thread') hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } });
+      if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
+    });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
     refresh(true);
     hub.hubNews().then(n => { hubNews = n; if (cur.v === 'home' || cur.v === 'news') refresh(); }).catch(() => {});

@@ -1,0 +1,57 @@
+{
+  "name": "miron-hub",
+  "productName": "Miron Hub",
+  "version": "1.0.0",
+  "description": "Miron Hub — лаунчер всех проектов miron1126",
+  "author": "miron1126",
+  "license": "MIT",
+  "homepage": "https://github.com/miron11265282/MironHub",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.miron1126.hub",
+    "productName": "Miron Hub",
+    "copyright": "© 2026 miron1126",
+    "files": ["main.js", "preload.js", "src/**", "build/icon.png", "package.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "publish": [{ "provider": "github", "owner": "miron11265282", "repo": "MironHub", "releaseType": "release" }],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Miron Hub",
+      "installerLanguages": ["ru_RU", "en_US"],
+      "language": "1049",
+      "artifactName": "MironHub-Setup.${ext}"
+    },
+    "portable": { "artifactName": "MironHub-Portable.${ext}" },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Game",
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "artifactName": "MironHub-Linux.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": null,
+      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+      "artifactName": "MironHub-Mac-${arch}.${ext}"
+    }
+  }
+}

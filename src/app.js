@@ -1,0 +1,401 @@
+// Miron Hub — окно
+(() => {
+  const { PROJECTS, LINKS } = window.HUB;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const ico = n => `<svg><use href="#i-${n}"/></svg>`;
+  const P = id => PROJECTS.find(p => p.id === id);
+  const view = $('#view');
+
+  const T = {
+    home: ['Главная', 'Home'], news: ['Новости', 'News'], projects: ['Проекты', 'Projects'], settings: ['Настройки', 'Settings'],
+    all: ['Все проекты', 'All projects'], latest: ['Свежее', 'Latest'], allNews: ['Все новости →', 'All news →'],
+    where: ['Где меня найти', 'Find me'], install: ['Скачать', 'Install'], update: ['Обновить', 'Update'], play: ['Играть', 'Play'],
+    open: ['Открыть', 'Open'], running: ['Запущено', 'Running'], dl: ['Загрузка', 'Downloading'], inst: ['Установка…', 'Installing…'],
+    setup: ['Идёт установщик…', 'Installer is running…'], cancel: ['Отмена', 'Cancel'], web: ['В браузере', 'In browser'],
+    site: ['Сайт', 'Website'], folder: ['Папка', 'Folder'], remove: ['Удалить', 'Remove'], whatsNew: ['Что нового', "What's new"],
+    versions: ['Версии', 'Versions'], about: ['О проекте', 'About'], installed: ['Установлено', 'Installed'], available: ['Доступно', 'Available'],
+    size: ['Размер', 'Size'], played: ['Наиграно', 'Played'], stars: ['Звёзды', 'Stars'], notInst: ['не установлено', 'not installed'],
+    upToDate: ['последняя', 'latest'], newVer: ['новая', 'new'], noBuild: ['Нет сборки для этой системы', 'No build for this system'],
+    phoneOnly: ['Для телефона', 'For phones'], links: ['Ссылки', 'Links'], fresh: ['Новая версия', 'New version'],
+    offline: ['нет сети — показано сохранённое', 'offline — showing saved data'], loading: ['Загружаю…', 'Loading…'],
+    lang: ['Язык', 'Language'], theme: ['Тема', 'Theme'], dark: ['Тёмная', 'Dark'], light: ['Светлая', 'Light'],
+    lib: ['Папка для игр', 'Games folder'], change: ['Изменить', 'Change'], hide: ['Сворачивать при запуске', 'Minimize on launch'],
+    hideS: ['Hub уходит в панель задач, пока ты играешь', 'Hub goes to the taskbar while you play'],
+    hubUpd: ['Обновления Miron Hub', 'Miron Hub updates'], check: ['Проверить', 'Check'], ver: ['Версия', 'Version'],
+    hubLatest: ['У тебя последняя версия', 'You have the latest version'], hubErr: ['Не удалось проверить', 'Could not check'],
+    hubDl: ['Качаю обновление Hub', 'Downloading Hub update'], hubReady: ['Обновление готово', 'Update ready'], restart: ['Перезапустить', 'Restart'],
+    sure: ['Удалить с компьютера? Сохранения игры обычно остаются.', 'Remove from this PC? Game saves usually stay.'],
+    locate: ['Указать файл', 'Locate file'], noExec: ['Не нашёл, что запускать. Укажи файл игры вручную.', "Couldn't find what to run. Locate the game file."],
+    missing: ['Файл пропал. Скачай заново или укажи вручную.', 'File is gone. Reinstall or locate it.'], err: ['Ошибка', 'Error'],
+    done: ['Готово', 'Done'], hubNews: ['Новость Hub', 'Hub news'], private: ['Репозиторий закрыт — скачать пока нельзя', 'Repository is private — downloads unavailable'],
+    dmg: ['Открыл образ — перетащи приложение в «Программы»', 'Disk image opened — drag the app to Applications'],
+    setupDone: ['Установщик закрыт. Если игра не нашлась — укажи её файл.', 'Installer closed. If the game was not found, locate its file.'],
+    hello: ['Все мои проекты в одном месте', 'All my projects in one place'],
+    helloS: ['Качай, обновляй и запускай игры и программы miron1126. Новости о каждом релизе — здесь же.', 'Download, update and launch games and apps by miron1126. News on every release, right here.'],
+    min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
+    refresh: ['Обновить список', 'Refresh'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
+  };
+  let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
+  const L = () => (B.settings.lang === 'en' ? 1 : 0);
+  const t = k => (T[k] ? T[k][L()] : k);
+  const pname = p => (L() && p.nameEn) || p.name;
+  const info = {};
+  const prog = {};
+  let cur = { v: 'home' };
+
+  // ---------- форматирование ----------
+  const mb = b => (b && b < 1048576 ? (L() ? '<1 MB' : '<1 МБ') : b ? (b / 1048576 >= 1000 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB').replace('MB', L() ? 'MB' : 'МБ').replace('GB', L() ? 'GB' : 'ГБ') : '—');
+  function ago(iso) {
+    if (!iso) return '';
+    const d = (Date.now() - new Date(iso)) / 864e5;
+    if (d < 1) return t('today'); if (d < 2) return t('yest');
+    if (d < 30) return Math.floor(d) + ' ' + t('d') + ' ' + t('ago');
+    return new Date(iso).toLocaleDateString(L() ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  const dur = ms => { const m = Math.round((ms || 0) / 6e4); return m < 60 ? m + ' ' + t('min') : (m / 60).toFixed(1).replace('.0', '') + ' ' + t('h'); };
+  const toast = msg => { const d = el('div', '', escHTML(msg)); $('#toast').append(d); setTimeout(() => d.remove(), 4200); };
+
+  // Текст и картинка из описания релиза
+  function digest(rel, p) {
+    const root = renderMD(rel.body);
+    const imgs = $$('img', root).filter(i => !i.classList.contains('badge') && !/shields\.io|badge/.test(i.src));
+    // берём картинку после баннера, если есть: она обычно про саму версию
+    const img = (imgs[1] || imgs[0] || {}).src || p.img;
+    const want = L() ? /what'?s new|🇬🇧/i : /что нового|🇷🇺/i;
+    let items = [];
+    const hs = $$('h1,h2,h3', root);
+    const h = hs.find(x => want.test(x.textContent));
+    if (h) { let n = h.nextElementSibling; while (n && !/^H[1-3]$/.test(n.tagName)) { if (n.tagName === 'UL' || n.tagName === 'OL') items.push(...$$('li', n).map(li => li.textContent)); n = n.nextElementSibling; } }
+    if (!items.length) items = $$('li', root).map(li => li.textContent);
+    let text = items.slice(0, 3).join(' · ');
+    if (!text) text = [...$$('p', root)].map(x => x.textContent.trim()).filter(Boolean).find(s => s.length > 20) || '';
+    const title = (rel.name || rel.tag || '').replace(/\s+/g, ' ').trim();
+    return { img, text: text.replace(/\s+/g, ' ').slice(0, 260), title };
+  }
+
+  // ---------- данные ----------
+  async function load(id, force) {
+    const d = await hub.info(id, force);
+    info[id] = d;
+    if (d.busy && !prog[id]) prog[id] = d.busy;
+    return d;
+  }
+  async function loadAll(force) { await Promise.all(PROJECTS.map(p => load(p.id, force).catch(() => null))); renderRail(); }
+  const hasUpd = d => d && d.installed && d.asset && d.installed.tag !== d.asset.tag && d.installed.tag !== '?';
+  const isNew = (p, d) => d && d.releases[0] && B.seen[p.id] && B.seen[p.id] !== d.releases[0].tag;
+
+  // ---------- левая панель ----------
+  function renderRail() {
+    const box = $('#plist'); box.innerHTML = '';
+    for (const p of PROJECTS) {
+      const d = info[p.id];
+      const a = el('a', 'pl' + (cur.v === 'p' && cur.id === p.id ? ' on' : ''));
+      a.style.setProperty('--acc', p.color);
+      let sub = d && d.releases[0] ? d.releases[0].tag : '…', cls = '';
+      if (d && d.installed) { sub = d.installed.tag; cls = 'inst'; }
+      if (hasUpd(d)) { sub = '↑ ' + d.asset.tag; cls = ''; }
+      a.innerHTML = `<img src="${p.img}" alt=""><span class="nm"><b>${escHTML(pname(p))}</b><small class="${cls}">${escHTML(sub)}</small></span>`;
+      if (d && d.running) a.append(el('i', 'dot run'));
+      else if (hasUpd(d) || isNew(p, d)) a.append(el('i', 'dot'));
+      a.onclick = () => go({ v: 'p', id: p.id });
+      box.append(a);
+    }
+    $$('.nav').forEach(n => n.classList.toggle('on', n.dataset.go === cur.v));
+    $('#newsDot').hidden = !PROJECTS.some(p => isNew(p, info[p.id]));
+  }
+
+  // ---------- главная кнопка проекта ----------
+  function mainBtn(p) {
+    const d = info[p.id], b = el('button', 'btn main');
+    b.dataset.pid = p.id;
+    b.style.setProperty('--acc', p.color);
+    const pr = prog[p.id];
+    if (pr) {
+      if (pr.phase === 'dl') {
+        const pct = pr.total ? Math.min(100, Math.round(pr.got / pr.total * 100)) : 0;
+        b.innerHTML = `<i class="bar" style="width:${pct}%"></i><span>${t('dl')} ${pct}%</span><small>${pr.speed ? mb(pr.speed) + '/s' : ''}</small>`;
+        b.title = t('cancel'); b.onclick = () => hub.cancel(p.id);
+      } else { b.innerHTML = `<span>${t(pr.phase === 'setup' ? 'setup' : 'inst')}</span>`; b.disabled = true; }
+      return b;
+    }
+    if (!d) { b.innerHTML = `<span>${t('loading')}</span>`; b.disabled = true; return b; }
+    if (d.running) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t('running')}</span>`; b.disabled = true; return b; }
+    if (hasUpd(d)) { b.innerHTML = `${ico('up')}<span>${t('update')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
+    if (d.installed && d.installed.exec) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t(p.id === 'mess' || p.id === 'techverse' ? 'open' : 'play')}</span>`; b.onclick = () => doLaunch(p); return b; }
+    if (d.asset) { b.innerHTML = `${ico('dl')}<span>${t('install')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
+    if (p.mobile) { b.innerHTML = `${ico('phone')}<span>${t('phoneOnly')}</span>`; b.onclick = () => go({ v: 'p', id: p.id }); return b; }
+    b.innerHTML = `<span>${d.err && /404/.test(d.err) ? t('private') : t('noBuild')}</span>`; b.disabled = true; b.style.minWidth = 'auto';
+    return b;
+  }
+  async function doInstall(p) {
+    prog[p.id] = { phase: 'dl', got: 0, total: info[p.id].asset.size };
+    refresh();
+    const r = await hub.install(p.id);
+    delete prog[p.id];
+    if (r.err) { if (r.err !== 'cancel') toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); }
+    else {
+      info[p.id] = r.ok;
+      const k = info[p.id].installed && info[p.id].installed.kind;
+      if (k === 'dmg') toast(t('dmg'));
+      else if (k === 'setup' && !info[p.id].installed.exec) toast(t('setupDone'));
+      else toast(`${pname(p)} — ${t('done')}`);
+    }
+    await load(p.id).catch(() => {});
+    refresh();
+  }
+  async function doLaunch(p) {
+    const r = await hub.launch(p.id);
+    if (r.err) toast(r.err === 'missing' ? t('missing') : t('noExec'));
+  }
+
+  // ---------- главная ----------
+  function folder(p) {
+    const d = info[p.id];
+    const f = el('div', 'folder');
+    f.dataset.no = p.no; f.style.setProperty('--acc', p.color);
+    let badge = '';
+    if (d && d.running) badge = `<span class="badge ok">${t('running')}</span>`;
+    else if (hasUpd(d)) badge = `<span class="badge up">↑ ${escHTML(d.asset.tag)}</span>`;
+    else if (d && d.installed) badge = `<span class="badge ok">${t('installed')}</span>`;
+    else if (d && d.releases[0]) badge = `<span class="badge">${escHTML(d.releases[0].tag)}</span>`;
+    f.innerHTML = `<div class="shot"><img src="${p.img}" alt="">${badge}</div>
+      <div class="bd"><h3>${escHTML(pname(p))}</h3><div class="g">${p.genre[L()]}</div>
+      <div class="ft"><span>${d && d.releases[0] ? ago(d.releases[0].date) : '…'}</span>${d && d.stars != null ? `<span class="st">${ico('star')}${d.stars}</span>` : ''}</div></div>`;
+    f.onclick = () => go({ v: 'p', id: p.id });
+    return f;
+  }
+  function feed(limit) {
+    const items = [];
+    for (const p of PROJECTS) {
+      const d = info[p.id]; if (!d) continue;
+      d.releases.slice(0, limit ? 2 : 3).forEach(r => items.push({ p, r }));
+    }
+    items.sort((a, b) => new Date(b.r.date) - new Date(a.r.date));
+    return limit ? items.slice(0, limit) : items;
+  }
+  function newsItem({ p, r }, compact) {
+    const g = digest(r, p);
+    const n = el('div', 'ni' + (compact ? ' compact' : ''));
+    n.style.setProperty('--acc', p.color);
+    n.innerHTML = `<img src="${escHTML(g.img)}" alt=""><div><div class="meta"><b>${escHTML(pname(p))}</b><span>${escHTML(r.tag)}</span><span>${ago(r.date)}</span></div>
+      <h3>${escHTML(g.title)}</h3><p>${escHTML(g.text)}</p></div>`;
+    $('img', n).onerror = function () { this.src = p.img; };
+    n.onclick = () => go({ v: 'p', id: p.id, tab: 'new', tag: r.tag });
+    return n;
+  }
+  let hubNews = null;
+  function hubNewsItems() {
+    if (!hubNews || !Array.isArray(hubNews.items)) return [];
+    return hubNews.items.slice(0, 5).map(x => {
+      const n = el('div', 'ni hub compact');
+      n.innerHTML = `<div><div class="meta"><b>Miron Hub</b><span>${escHTML(x.date || '')}</span></div><h3>${escHTML((L() && x.titleEn) || x.title || '')}</h3><p>${escHTML((L() && x.textEn) || x.text || '')}</p></div>`;
+      if (x.url && /^https:/.test(x.url)) n.onclick = () => hub.open(x.url);
+      return n;
+    });
+  }
+
+  function renderHome() {
+    const w = el('div', 'fade');
+    const items = feed(0);
+    const top = items[0];
+    const hp = top ? top.p : PROJECTS[0];
+    const hd = info[hp.id];
+    const hero = el('section', 'hero');
+    hero.style.setProperty('--acc', hp.color);
+    hero.innerHTML = `<div class="in">
+      <div class="kick"><b>${hp.no}</b>${top ? t('fresh') + ' · ' + escHTML(top.r.tag) + ' · ' + ago(top.r.date) : t('hello')}</div>
+      <h1>${escHTML(pname(hp))}</h1><p>${hp.text[L()]}</p><div class="row"></div></div>
+      <div class="pola"><img src="${hp.img}" alt=""><span><b>№ ${hp.no}</b><b>${hd && hd.releases[0] ? escHTML(hd.releases[0].tag) : ''}</b></span></div>`;
+    const row = $('.row', hero);
+    row.append(mainBtn(hp));
+    if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => hub.open(hp.web); row.append(b); }
+    const more = el('button', 'btn', `<span>${t('whatsNew')}</span>`); more.onclick = () => go({ v: 'p', id: hp.id, tab: 'new' }); row.append(more);
+    w.append(hero);
+
+    w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
+    const g = el('div', 'grid'); PROJECTS.forEach(p => g.append(folder(p))); w.append(g);
+
+    w.append(el('div', 'h-sec', `<span class="stamp">NEW</span><h2>${t('latest')}</h2><a data-go2="news">${t('allNews')}</a>`));
+    const nw = el('div', 'news');
+    hubNewsItems().slice(0, 1).forEach(n => nw.append(n));
+    if (items.length) items.slice(0, 3).forEach(x => nw.append(newsItem(x)));
+    else nw.append(el('div', 'skel'));
+    w.append(nw);
+
+    w.append(el('div', 'h-sec', `<span class="stamp">@</span><h2>${t('where')}</h2>`));
+    const wh = el('div', 'where');
+    [['tg', 'tg', 'Telegram', 't.me/miron1126'], ['yt', 'yt', 'YouTube', '@Miron11265'], ['gh', 'gh', 'GitHub', 'miron11265282'], ['site', 'globe', L() ? 'Website' : 'Сайт', 'miron11265282.github.io']]
+      .forEach(([k, i, n, s]) => { const b = el('button', '', `${ico(i)}<span><b>${n}</b><small>${s}</small></span>`); b.onclick = () => hub.open(LINKS[k]); wh.append(b); });
+    w.append(wh);
+    $('[data-refresh]', w).onclick = async () => { await loadAll(true); refresh(); };
+    $('[data-go2]', w).onclick = () => go({ v: 'news' });
+    return w;
+  }
+
+  function renderNews() {
+    const w = el('div', 'fade');
+    w.append(el('div', 'h-sec', `<h2 style="font-size:30px">${t('news')}</h2>`));
+    const nw = el('div', 'news');
+    hubNewsItems().forEach(n => nw.append(n));
+    const items = feed(0);
+    if (!items.length) nw.append(el('div', 'skel'));
+    items.forEach(x => nw.append(newsItem(x)));
+    w.append(nw);
+    // отметить всё прочитанным
+    PROJECTS.forEach(p => { const d = info[p.id]; if (d && d.releases[0]) { B.seen[p.id] = d.releases[0].tag; hub.seen(p.id, d.releases[0].tag); } });
+    setTimeout(renderRail, 50);
+    return w;
+  }
+
+  // ---------- страница проекта ----------
+  function renderProject(id, tab = 'new', tag) {
+    const p = P(id), d = info[id];
+    const w = el('div', 'fade'); w.style.setProperty('--acc', p.color);
+    const top = el('section', 'pp-top');
+    top.innerHTML = `<div class="in"><div class="g">№ ${p.no} · ${p.genre[L()]}</div><h1>${escHTML(pname(p))}</h1><div class="actions"></div></div>
+      <div class="pola"><img src="${p.img}" alt=""><span><b>miron1126</b><b>${d && d.releases[0] ? escHTML(d.releases[0].tag) : ''}</b></span></div>`;
+    const act = $('.actions', top);
+    act.append(mainBtn(p));
+    if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => hub.open(p.web); act.append(b); }
+    w.append(top);
+
+    const facts = el('div', 'facts');
+    const inst = d && d.installed;
+    const avail = d && (d.asset ? d.asset.tag : d.releases[0] && d.releases[0].tag);
+    facts.innerHTML = `
+      <div class="fact"><small>${t('installed')}</small><b class="${inst ? 'ok' : ''}">${inst ? escHTML(inst.tag) : t('notInst')}</b></div>
+      <div class="fact"><small>${t('available')}</small><b class="${hasUpd(d) ? 'up' : ''}">${avail ? escHTML(avail) : '—'} <small style="display:inline;font-size:11px">${hasUpd(d) ? t('newVer') : inst ? t('upToDate') : ''}</small></b></div>
+      <div class="fact"><small>${t('size')}</small><b>${d && d.asset ? mb(d.asset.size) : '—'}</b></div>
+      <div class="fact"><small>${inst ? t('played') : t('stars')}</small><b>${inst ? dur(inst.play) : d && d.stars != null ? d.stars : '—'}</b></div>`;
+    w.append(facts);
+
+    if (d && d.mobile.length) {
+      const m = el('div', 'mob'); m.style.marginTop = '14px';
+      d.mobile.forEach(x => { const b = el('button', 'btn', `${ico('phone')}<span>${x.ext === 'apk' ? 'Android APK' : 'iPhone IPA'}</span><small style="font:700 11px var(--mono);opacity:.7">${mb(x.size)}</small>`); b.onclick = () => hub.open(x.url); m.append(b); });
+      w.append(m);
+    }
+
+    const cols = el('div', 'cols');
+    const left = el('div');
+    const tabs = el('div', 'tabs');
+    [['new', 'whatsNew'], ['ver', 'versions']].forEach(([k, n]) => { const b = el('button', tab === k ? 'on' : '', t(n)); b.onclick = () => go({ v: 'p', id, tab: k }); tabs.append(b); });
+    if (d && d.err) tabs.append(el('span', 'offline', /404/.test(d.err) ? t('private') : t('offline')));
+    left.append(tabs);
+    if (!d) left.append(el('div', 'skel'));
+    else if (tab === 'ver') {
+      const v = el('div', 'vers');
+      d.releases.forEach(r => { const x = el('div', 'ver', `<b>${escHTML(r.tag)}</b><span>${escHTML(r.name || '')}</span><small>${ago(r.date)}</small>`); x.onclick = () => go({ v: 'p', id, tab: 'new', tag: r.tag }); v.append(x); });
+      if (!d.releases.length) v.append(el('div', 'empty', '—'));
+      left.append(v);
+    } else {
+      const r = d.releases.find(x => x.tag === tag) || d.releases[0];
+      const box = el('div', 'md');
+      if (r) { box.append(el('div', '', `<div class="meta" style="font:700 12px var(--mono);color:var(--mute)">${escHTML(r.tag)} · ${ago(r.date)}</div>`)); box.append(renderMD(r.body || r.name)); }
+      else box.append(el('div', 'empty', '—'));
+      left.append(box);
+      if (r && B.seen[id] !== d.releases[0].tag) { B.seen[id] = d.releases[0].tag; hub.seen(id, B.seen[id]); setTimeout(renderRail, 50); }
+    }
+    const side = el('aside', 'side');
+    const about = el('div', 'box', `<h4>${t('about')}</h4><p>${p.text[L()]}</p>`);
+    const links = el('div', 'box', `<h4>${t('links')}</h4>`);
+    [['globe', t('site'), p.site], ['gh', 'GitHub', 'https://github.com/' + p.repo], ['dl', 'Releases', 'https://github.com/' + p.repo + '/releases']]
+      .forEach(([i, n, u]) => { if (!u) return; const a = el('a', 'lk', `${ico(i)}<span>${n}</span>`); a.onclick = () => hub.open(u); links.append(a); });
+    side.append(about, links);
+    if (d && (d.installed || (d.asset && d.asset.kind === 'setup'))) {
+      const mg = el('div', 'box', `<h4>${t('manage')}</h4>`);
+      const add = (i, n, fn, cls) => { const x = el('a', 'lk' + (cls ? ' ' + cls : ''), `${ico(i)}<span>${n}</span>`); x.onclick = fn; mg.append(x); };
+      if (d.installed) add('folder', t('folder'), () => hub.folder(id));
+      add('link', t('locate'), async () => { if (await hub.locate(id)) { await load(id); refresh(); } });
+      if (d.installed) add('trash', t('remove'), async () => { if (confirm(t('sure'))) { await hub.uninstall(id); await load(id); refresh(); } }, 'danger');
+      side.append(mg);
+    }
+    cols.append(left, side);
+    w.append(cols);
+    return w;
+  }
+
+  // ---------- настройки ----------
+  function seg(opts, val, fn) {
+    const s = el('div', 'seg');
+    opts.forEach(([v, n]) => { const b = el('button', v === val ? 'on' : '', n); b.onclick = () => fn(v); s.append(b); });
+    return s;
+  }
+  function item(title, sub, ctrl) { const i = el('div', 'it', `<div><b>${title}</b><small>${sub || ''}</small></div>`); if (ctrl) i.append(ctrl); return i; }
+  function renderSettings() {
+    const w = el('div', 'fade');
+    w.append(el('div', 'h-sec', `<h2 style="font-size:30px">${t('settings')}</h2>`));
+    const s = el('div', 'set');
+    s.append(item(t('lang'), 'Русский / English', seg([['ru', 'RU'], ['en', 'EN']], B.settings.lang, v => setS({ lang: v }))));
+    s.append(item(t('theme'), '', seg([['dark', t('dark')], ['light', t('light')]], B.settings.theme, v => setS({ theme: v }))));
+    const ch = el('button', 'btn', t('change')); ch.onclick = async () => { const d = await hub.pickDir(); if (d) { B.lib = d; refresh(); } };
+    s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
+    const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
+    s.append(item(t('hide'), t('hideS'), sw));
+    const cu = el('button', 'btn', t('check')); cu.onclick = () => hub.checkHub();
+    s.append(item(t('hubUpd'), `${t('ver')} ${escHTML(B.version)} · ${t('sysinfo')}: ${B.os} ${B.arch || ''}`, cu));
+    const gh = el('button', 'btn', `${ico('gh')}<span>MironHub</span>`); gh.onclick = () => hub.open(LINKS.hub);
+    s.append(item('GitHub', 'github.com/miron11265282/MironHub', gh));
+    w.append(s);
+    return w;
+  }
+  async function setS(o) { B.settings = await hub.settings(o); applyS(); refresh(); }
+  function applyS() {
+    document.documentElement.dataset.l = B.settings.lang;
+    document.documentElement.dataset.theme = B.settings.theme;
+    document.documentElement.lang = B.settings.lang;
+    $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  }
+
+  // ---------- навигация ----------
+  function go(c) { cur = c; refresh(true); }
+  function refresh(scroll) {
+    const y = view.scrollTop;
+    view.innerHTML = '';
+    let n;
+    if (cur.v === 'news') n = renderNews();
+    else if (cur.v === 'settings') n = renderSettings();
+    else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
+    else n = renderHome();
+    if (!scroll) n.classList.remove('fade');
+    view.append(n);
+    view.scrollTop = scroll ? 0 : y;
+    renderRail();
+  }
+  // во время загрузки обновляем только кнопки, не всю страницу
+  function patchButtons(id) {
+    $$(`.btn.main[data-pid="${id}"]`).forEach(b => b.replaceWith(mainBtn(P(id))));
+  }
+
+  // ---------- старт ----------
+  async function start() {
+    B = await hub.boot();
+    $('#ver').textContent = 'v' + B.version;
+    applyS();
+    $$('[data-go]').forEach(a => a.onclick = () => go({ v: a.dataset.go }));
+    $$('[data-url]').forEach(b => b.onclick = () => hub.open(LINKS[b.dataset.url]));
+    $$('[data-w]').forEach(b => b.onclick = () => hub.win(b.dataset.w));
+    hub.on('progress', d => {
+      if (d.done) { delete prog[d.id]; return; }
+      prog[d.id] = d; patchButtons(d.id);
+    });
+    hub.on('running', async d => { if (info[d.id]) info[d.id].running = d.on; if (!d.on) await load(d.id).catch(() => {}); refresh(); });
+    hub.on('hub', d => {
+      const u = $('#hubUpd');
+      if (d.st === 'latest') return toast(t('hubLatest'));
+      if (d.st === 'err') return toast(t('hubErr'));
+      u.hidden = false;
+      if (d.st === 'dl') u.textContent = `${t('hubDl')}${d.v ? ' ' + d.v : ''}${d.pct != null ? ' · ' + d.pct + '%' : ''}`;
+      if (d.st === 'ready') { u.innerHTML = `${t('hubReady')} ${escHTML(d.v || '')}`; const b = el('button', '', t('restart')); b.onclick = () => hub.hubRestart(); u.append(b); }
+    });
+    refresh(true);
+    hub.hubNews().then(n => { hubNews = n; if (cur.v === 'home' || cur.v === 'news') refresh(); }).catch(() => {});
+    // первым делом ставим «прочитано» для тех, кого ещё не видели — чтобы точка не горела у всех при первом запуске
+    await loadAll(false);
+    PROJECTS.forEach(p => { const d = info[p.id]; if (d && d.releases[0] && !B.seen[p.id]) { B.seen[p.id] = d.releases[0].tag; hub.seen(p.id, B.seen[p.id]); } });
+    refresh();
+    setInterval(async () => { await loadAll(false); if (!Object.keys(prog).length) refresh(); }, 15 * 60e3);
+  }
+  start();
+})();

@@ -1,0 +1,50 @@
+<p align="center"><img src=".github/media/icon.png" width="96" alt="Miron Hub"></p>
+<h1 align="center">Miron Hub</h1>
+<p align="center"><b>Все проекты miron1126 в одном приложении</b> · All miron1126 projects in one app</p>
+<p align="center">
+<a href="https://github.com/miron11265282/MironHub/releases/latest/download/MironHub-Setup.exe"><img src="https://img.shields.io/badge/⬇_Windows-Скачать-e0703f?style=for-the-badge" alt="Windows"></a>
+<a href="https://github.com/miron11265282/MironHub/releases/latest"><img src="https://img.shields.io/badge/Mac_·_Linux-Releases-5c4c3f?style=for-the-badge" alt="Releases"></a>
+<a href="https://t.me/miron1126"><img src="https://img.shields.io/badge/Telegram-miron1126-2fa3b5?style=for-the-badge" alt="Telegram"></a>
+</p>
+
+<p align="center"><img src=".github/media/home.jpg" width="92%" alt="Miron Hub"></p>
+
+## 🇷🇺 Что умеет
+
+- **Шесть проектов на одной полке:** PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess, TechVerse
+- **Скачать, обновить, запустить** одной кнопкой. Hub сам выбирает сборку под твою систему из GitHub Releases
+- **Точка на проекте** — вышла новая версия. Кнопка «Обновить» ставит её поверх
+- **Новости:** что нового в каждом релизе, прямо в окне
+- **Счётчик наигранного времени**, папка игры, удаление
+- **Играть в браузере** — для PhoneLogy и TechShop
+- Ссылки на Telegram, YouTube, GitHub и сайт
+- Тёмная и светлая тема, русский и английский
+- Обновляется сам
+
+Windows может показать «Windows защитила ваш компьютер» — нажми **«Подробнее» → «Выполнить в любом случае»** (у exe нет платной подписи).
+
+## 🇬🇧 Features
+
+- **Six projects on one shelf:** PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess, TechVerse
+- **Download, update, launch** with one button. Hub picks the right build for your OS from GitHub Releases
+- A dot on a project means a new version is out; **Update** installs it
+- **News:** what's new in every release, right in the window
+- Playtime counter, game folder, uninstall
+- **Play in browser** for PhoneLogy and TechShop
+- Dark and light themes, Russian and English; updates itself
+
+<p align="center"><img src=".github/media/project.jpg" width="49%"> <img src=".github/media/news.jpg" width="49%"></p>
+
+## Для разработчика
+
+```
+npm install
+npm start          # запустить
+npm run dist       # собрать под свою систему
+```
+
+Сборка и релиз — workflow **Build** (вручную или при изменении `package.json` в main): Windows (Setup + Portable), Linux AppImage, Mac dmg. Новости Hub — в `news.json`, приложение читает его прямо из main, без новой сборки. Список проектов — `src/projects.js`.
+
+---
+
+**Другие проекты:** [PhoneLogy](https://github.com/miron11265282/PhoneLogy-Miron1126) · [Flash Lab 7](https://github.com/miron11265282/FlashLab-Miron1126) · [TechShop](https://github.com/miron11265282/TechShop-Miron1126) · [Нумерология](https://github.com/miron11265282/Numerology-miron1126) · [miron1126mess](https://github.com/miron11265282/miron1126mess) · [TechVerse](https://github.com/miron11265282/TechVerse-Miron1126) · [Сайт](https://miron11265282.github.io/) · [Telegram](https://t.me/miron1126)

@@ -1,0 +1,331 @@
+// Miron Hub — главный процесс
+const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const fsp = fs.promises;
+const { spawn, execFile } = require('child_process');
+const { PROJECTS, HUB_REPO } = require('./src/projects.js');
+
+const OS = process.platform === 'win32' ? 'win' : process.platform === 'darwin' ? 'mac' : 'linux';
+const ARCH = process.arch === 'arm64' ? 'arm64' : 'x64';
+const UD = () => app.getPath('userData');
+const P = id => PROJECTS.find(p => p.id === id);
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+let state = { installed: {}, settings: { lang: 'ru', theme: 'dark', dir: '' }, seen: {} };
+const running = new Map();
+const busy = new Map();
+
+// ---------- хранилище ----------
+const STATE = () => path.join(UD(), 'hub-state.json');
+function loadState() {
+  try { const s = JSON.parse(fs.readFileSync(STATE(), 'utf8')); state = { ...state, ...s, settings: { ...state.settings, ...s.settings } }; } catch {}
+}
+let saveT = null;
+function saveState() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => fsp.writeFile(STATE(), JSON.stringify(state, null, 1)).catch(() => {}), 150);
+}
+const libDir = () => state.settings.dir || path.join(UD(), 'Library');
+
+// ---------- GitHub ----------
+const CACHE = () => path.join(UD(), 'gh-cache.json');
+let cache = null;
+function readCache() { if (!cache) { try { cache = JSON.parse(fs.readFileSync(CACHE(), 'utf8')); } catch { cache = {}; } } return cache; }
+async function ghJSON(url, maxAge = 10 * 60e3, force = false) {
+  const c = readCache(), hit = c[url];
+  if (hit && !force && Date.now() - hit.t < maxAge) return hit.d;
+  try {
+    const headers = { 'Accept': 'application/vnd.github+json', 'User-Agent': 'MironHub' };
+    if (hit && hit.etag) headers['If-None-Match'] = hit.etag;
+    const r = await net.fetch(url, { headers });
+    if (r.status === 304 && hit) { hit.t = Date.now(); return hit.d; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    c[url] = { t: Date.now(), d, etag: r.headers.get('etag') };
+    fsp.writeFile(CACHE(), JSON.stringify(c)).catch(() => {});
+    return d;
+  } catch (e) {
+    if (hit) return hit.d; // офлайн — показываем, что было
+    throw e;
+  }
+}
+
+function pickAsset(p, releases) {
+  const rules = (p.assets[OS] || []);
+  for (const rel of releases) {
+    if (rel.draft) continue;
+    for (const [re, kind, onlyArch] of rules) {
+      if (onlyArch && onlyArch !== ARCH) continue;
+      const rx = new RegExp(re.source.replace('{arch}', ARCH), re.flags);
+      const a = rel.assets.find(a => rx.test(a.name));
+      if (a) return { tag: rel.tag_name, name: a.name, url: a.browser_download_url, size: a.size, kind, published: rel.published_at };
+    }
+  }
+  return null;
+}
+
+async function projectInfo(id, force) {
+  const p = P(id);
+  let releases = [], repo = null, err = null;
+  try { releases = await ghJSON(`https://api.github.com/repos/${p.repo}/releases?per_page=12`, 10 * 60e3, force); }
+  catch (e) { err = String(e.message || e); }
+  try { repo = await ghJSON(`https://api.github.com/repos/${p.repo}`, 60 * 60e3, force); } catch {}
+  releases = Array.isArray(releases) ? releases.filter(r => !r.draft) : [];
+  const asset = pickAsset(p, releases);
+  const mobile = [];
+  for (const rel of releases.slice(0, 3)) for (const a of rel.assets) if (/\.(apk|ipa)$/i.test(a.name) && !mobile.find(m => m.ext === a.name.slice(-3).toLowerCase()))
+    mobile.push({ ext: a.name.slice(-3).toLowerCase(), name: a.name, url: a.browser_download_url, size: a.size });
+  return {
+    id, err, asset, mobile,
+    stars: repo ? repo.stargazers_count : null,
+    releases: releases.slice(0, 8).map(r => ({ tag: r.tag_name, name: r.name, date: r.published_at, body: r.body || '', url: r.html_url })),
+    installed: state.installed[id] || null,
+    running: running.has(id),
+    busy: busy.get(id) || null
+  };
+}
+
+// ---------- загрузка ----------
+function send(ch, d) { if (win && !win.isDestroyed()) win.webContents.send(ch, d); }
+function progress(id, d) { busy.set(id, d); send('progress', { id, ...d }); }
+
+async function download(id, url, dest, size) {
+  const r = await net.fetch(url, { headers: { 'User-Agent': 'MironHub' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = Number(r.headers.get('content-length')) || size || 0;
+  const tmp = dest + '.part';
+  const f = fs.createWriteStream(tmp);
+  const reader = r.body.getReader();
+  let got = 0, last = 0, t0 = Date.now();
+  const job = busy.get(id) || {};
+  while (true) {
+    if (job.cancel) { reader.cancel().catch(() => {}); f.destroy(); await fsp.rm(tmp, { force: true }); throw new Error('cancel'); }
+    const { done, value } = await reader.read();
+    if (done) break;
+    got += value.length;
+    if (!f.write(Buffer.from(value))) await new Promise(res => f.once('drain', res));
+    const now = Date.now();
+    if (now - last > 120) { last = now; progress(id, { ...job, phase: 'dl', got, total, speed: got / Math.max(1, (now - t0) / 1000) }); }
+  }
+  await new Promise((res, rej) => f.end(err => err ? rej(err) : res()));
+  await fsp.rename(tmp, dest);
+}
+
+function run(cmd, args, opts = {}) {
+  return new Promise((res, rej) => execFile(cmd, args, { windowsHide: true, maxBuffer: 1 << 24, ...opts }, (e, out) => e ? rej(e) : res(out)));
+}
+async function unzip(file, dir) {
+  await fsp.mkdir(dir, { recursive: true });
+  if (OS === 'win') await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${file.replace(/'/g, "''")}' -DestinationPath '${dir.replace(/'/g, "''")}' -Force`]);
+  else if (OS === 'mac') await run('ditto', ['-xk', file, dir]);
+  else { try { await run('unzip', ['-oq', file, '-d', dir]); } catch { await run('bsdtar', ['-xf', file, '-C', dir]); } }
+}
+async function walk(dir, depth = 3, out = []) {
+  let list = [];
+  try { list = await fsp.readdir(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of list) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) { if (/\.app$/i.test(e.name)) out.push(f); else if (depth > 0) await walk(f, depth - 1, out); }
+    else out.push(f);
+  }
+  return out;
+}
+async function findExec(dir, p) {
+  const files = await walk(dir);
+  if (OS === 'mac') return files.find(f => /\.app$/i.test(f)) || null;
+  if (OS === 'win') {
+    const exes = files.filter(f => /\.exe$/i.test(f) && !/unins|crash|helper|setup|update/i.test(path.basename(f)));
+    return exes.find(f => p.exe && p.exe.test(path.basename(f))) || exes.sort((a, b) => a.length - b.length)[0] || null;
+  }
+  const cands = [];
+  for (const f of files) {
+    if (/\.(so|pck|pak|dat|txt|md|json|png|jpg)$/i.test(f)) continue;
+    if (/\.(AppImage|x86_64|x86_64\.bin)$/i.test(f)) { cands.unshift(f); continue; }
+    try { const st = await fsp.stat(f); if (st.mode & 0o111) cands.push(f); } catch {}
+  }
+  const exec = cands[0] || null;
+  if (exec) await fsp.chmod(exec, 0o755).catch(() => {});
+  return exec;
+}
+// Где искать игру после установщика (NSIS ставит в LOCALAPPDATA\Programs или Program Files)
+async function findInstalled(p) {
+  if (OS !== 'win') return null;
+  const roots = [path.join(process.env.LOCALAPPDATA || '', 'Programs'), process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean);
+  for (const r of roots) {
+    let dirs = [];
+    try { dirs = await fsp.readdir(r, { withFileTypes: true }); } catch { continue; }
+    for (const d of dirs) if (d.isDirectory() && p.exe && p.exe.test(d.name.replace(/[-_]/g, ' '))) {
+      const e = await findExec(path.join(r, d.name), p);
+      if (e) return e;
+    }
+  }
+  return null;
+}
+function waitExit(cmd, args = []) {
+  return new Promise((res, rej) => {
+    const ch = spawn(cmd, args, { detached: false, windowsHide: false });
+    ch.on('error', rej); ch.on('exit', code => res(code));
+  });
+}
+
+async function install(id) {
+  const p = P(id);
+  if (busy.has(id)) return;
+  const info = await projectInfo(id);
+  const a = info.asset;
+  if (!a) throw new Error('no-build');
+  progress(id, { phase: 'dl', got: 0, total: a.size });
+  try {
+    const base = path.join(libDir(), id);
+    const dir = path.join(base, a.tag.replace(/[^\w.-]/g, '_'));
+    await fsp.mkdir(path.join(base, '_dl'), { recursive: true });
+    const file = path.join(base, '_dl', a.name);
+    await download(id, a.url, file, a.size);
+    progress(id, { phase: 'install' });
+    let exec = null;
+    const prev = state.installed[id];
+    if (a.kind === 'portable' || a.kind === 'appimage') {
+      await fsp.mkdir(dir, { recursive: true });
+      exec = path.join(dir, a.name);
+      await fsp.rename(file, exec);
+      if (OS !== 'win') await fsp.chmod(exec, 0o755);
+    } else if (a.kind === 'zip' || a.kind === 'app-zip') {
+      await unzip(file, dir);
+      await fsp.rm(file, { force: true });
+      exec = await findExec(dir, p);
+    } else if (a.kind === 'setup') {
+      progress(id, { phase: 'setup' });
+      await waitExit(file);
+      exec = await findInstalled(p);
+      await fsp.rm(file, { force: true }).catch(() => {});
+    } else if (a.kind === 'dmg') {
+      await shell.openPath(file);
+      exec = null;
+    }
+    if (!exec && a.kind !== 'dmg' && a.kind !== 'setup') throw new Error('no-exec');
+    // старая версия в нашей папке больше не нужна
+    if (prev && prev.dir && prev.dir !== dir && prev.dir.startsWith(libDir())) fsp.rm(prev.dir, { recursive: true, force: true }).catch(() => {});
+    state.installed[id] = { tag: a.tag, exec, kind: a.kind, dir: a.kind === 'setup' ? (exec ? path.dirname(exec) : null) : dir, at: Date.now(), size: a.size, play: prev ? prev.play || 0 : 0 };
+    saveState();
+  } finally {
+    busy.delete(id);
+    send('progress', { id, done: true });
+  }
+  return projectInfo(id);
+}
+
+function launch(id) {
+  const it = state.installed[id];
+  if (!it || !it.exec) throw new Error('no-exec');
+  if (!fs.existsSync(it.exec)) throw new Error('missing');
+  let ch;
+  if (OS === 'mac' && /\.app$/i.test(it.exec)) ch = spawn('open', ['-W', '-a', it.exec], { detached: true });
+  else ch = spawn(it.exec, [], { cwd: path.dirname(it.exec), detached: true, stdio: 'ignore' });
+  const t0 = Date.now();
+  running.set(id, ch);
+  send('running', { id, on: true });
+  ch.on('error', () => { running.delete(id); send('running', { id, on: false }); });
+  ch.on('exit', () => {
+    running.delete(id);
+    if (state.installed[id]) { state.installed[id].play = (state.installed[id].play || 0) + (Date.now() - t0); state.installed[id].last = Date.now(); saveState(); }
+    send('running', { id, on: false });
+  });
+  state.installed[id].last = Date.now(); saveState();
+  if (state.settings.hideOnPlay && win) win.minimize();
+}
+
+async function uninstall(id) {
+  const it = state.installed[id];
+  if (!it) return;
+  if (it.kind === 'setup' && it.dir) {
+    const files = await walk(it.dir, 0);
+    const un = files.find(f => /^unins.*\.exe$/i.test(path.basename(f)));
+    if (un) { await waitExit(un).catch(() => {}); }
+  } else if (it.dir && it.dir.startsWith(libDir())) {
+    await fsp.rm(path.join(libDir(), id), { recursive: true, force: true });
+  }
+  delete state.installed[id];
+  saveState();
+}
+
+// ---------- IPC ----------
+ipcMain.handle('boot', () => ({ os: OS, arch: ARCH, version: app.getVersion(), settings: state.settings, seen: state.seen, lib: libDir() }));
+ipcMain.handle('info', (_, id, force) => projectInfo(id, force));
+ipcMain.handle('hubNews', async (_, force) => {
+  try { return await ghJSON(`https://raw.githubusercontent.com/${HUB_REPO}/main/news.json`, 30 * 60e3, force); } catch { return null; }
+});
+ipcMain.handle('install', async (_, id) => { try { return { ok: await install(id) }; } catch (e) { return { err: String(e.message || e) }; } });
+ipcMain.handle('cancel', (_, id) => { const j = busy.get(id); if (j) j.cancel = true; });
+ipcMain.handle('launch', (_, id) => { try { launch(id); return { ok: 1 }; } catch (e) { return { err: String(e.message || e) }; } });
+ipcMain.handle('locate', async (_, id) => {
+  const r = await dialog.showOpenDialog(win, { title: P(id).name, properties: ['openFile'], filters: OS === 'win' ? [{ name: 'exe', extensions: ['exe'] }] : [] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const prev = state.installed[id] || {};
+  state.installed[id] = { ...prev, tag: prev.tag || '?', exec: r.filePaths[0], kind: prev.kind || 'manual', dir: prev.dir || path.dirname(r.filePaths[0]), at: prev.at || Date.now() };
+  saveState(); return state.installed[id];
+});
+ipcMain.handle('uninstall', async (_, id) => { await uninstall(id); return true; });
+ipcMain.handle('folder', (_, id) => { const it = state.installed[id]; shell.openPath(it && it.dir && fs.existsSync(it.dir) ? it.dir : libDir()); });
+ipcMain.handle('open', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
+ipcMain.handle('settings', (_, s) => { state.settings = { ...state.settings, ...s }; saveState(); if (s.theme) nativeTheme.themeSource = s.theme === 'light' ? 'light' : 'dark'; return state.settings; });
+ipcMain.handle('seen', (_, id, tag) => { state.seen[id] = tag; saveState(); });
+ipcMain.handle('pickDir', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  state.settings.dir = path.join(r.filePaths[0], 'MironHub'); saveState(); return state.settings.dir;
+});
+ipcMain.handle('win', (_, a) => {
+  if (!win) return;
+  if (a === 'min') win.minimize();
+  else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+  else if (a === 'close') win.close();
+});
+ipcMain.handle('checkHub', () => checkHub(true));
+
+// ---------- обновление самого лаунчера ----------
+let updater = null;
+function checkHub(manual) {
+  if (!app.isPackaged || OS === 'mac') return { off: 1 };
+  try {
+    if (!updater) {
+      updater = require('electron-updater').autoUpdater;
+      updater.autoDownload = true;
+      updater.on('update-available', i => send('hub', { st: 'dl', v: i.version }));
+      updater.on('download-progress', p => send('hub', { st: 'dl', pct: Math.round(p.percent) }));
+      updater.on('update-downloaded', i => send('hub', { st: 'ready', v: i.version }));
+      updater.on('update-not-available', () => manual && send('hub', { st: 'latest' }));
+      updater.on('error', () => manual && send('hub', { st: 'err' }));
+    }
+    updater.checkForUpdates().catch(() => {});
+  } catch {}
+  return { ok: 1 };
+}
+ipcMain.handle('hubRestart', () => { if (updater) updater.quitAndInstall(false, true); });
+
+// ---------- окно ----------
+function createWindow() {
+  nativeTheme.themeSource = state.settings.theme === 'light' ? 'light' : 'dark';
+  win = new BrowserWindow({
+    width: 1240, height: 780, minWidth: 980, minHeight: 620,
+    frame: false, show: false, backgroundColor: state.settings.theme === 'light' ? '#f3e9d8' : '#17130f',
+    title: 'Miron Hub', icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  win.once('ready-to-show', () => win.show());
+  win.on('maximize', () => send('max', true));
+  win.on('unmaximize', () => send('max', false));
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(() => {
+  loadState();
+  createWindow();
+  setTimeout(() => checkHub(false), 4000);
+});
+app.on('window-all-closed', () => app.quit());

@@ -44,6 +44,13 @@
     ['wall1', 'edit', 'Автограф', 'Autograph', 'Оставь комментарий в чужом профиле', "Comment on someone's profile", 20],
     ['top10', 'trophy', 'В десятке', 'Top ten', 'Попади в топ-10 по уровню', 'Reach the top 10 by level', 60],
     ['ev_hub2', 'flag', 'Запуск Hub 2', 'Hub 2 launch', 'Зайди в Hub в первые две недели 2.x', 'Open Hub in the first two weeks of 2.x', 30],
+    ['group1', 'friends', 'Своя компания', 'Own crew', 'Создай группу', 'Create a group', 20],
+    ['voice1', 'mic', 'В эфире', 'On air', 'Зайди в голосовой канал группы', 'Join a group voice channel', 25],
+    ['video1', 'camera', 'Лицом к лицу', 'Face to face', 'Включи камеру в звонке', 'Turn on the camera in a call', 25],
+    ['screen1', 'image', 'Смотри, что у меня', 'Look at this', 'Покажи экран в звонке', 'Share your screen in a call', 25],
+    ['sticker1', 'star', 'Стикерпак', 'Sticker pack', 'Отправь стикер', 'Send a sticker', 10],
+    ['img1', 'image', 'Фотоотчёт', 'Photo report', 'Отправь картинку в чат', 'Send an image to chat', 10],
+    ['react1', 'check', 'Оценил', 'Reacted', 'Поставь реакцию на сообщение', 'React to a message', 10],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
   const A = id => ACH.find(a => a[0] === id);
@@ -131,9 +138,11 @@
     syncXP(); syncPlay();
     await loadFriends();
     startRealtime();
+    if (window.SOC) SOC.start();
     C.refresh();
   }
   function onLogout() {
+    if (window.SOC) SOC.stop();
     me = null; prof = null; friends = []; online = {}; unread = {};
     try { presence && sb.removeChannel(presence); myCh && sb.removeChannel(myCh); } catch {}
     presence = myCh = null;
@@ -167,20 +176,23 @@
   function startRealtime() {
     presence = sb.channel('hub-online', { config: { presence: { key: me.id } } });
     presence.on('presence', { event: 'sync' }, () => {
-      const st = presence.presenceState(); online = {};
+      const st = presence.presenceState(), prev = online; online = {};
       for (const k in st) online[k] = st[k][0] || {};
+      if (window.SOC) SOC.presence(prev, online);
       if (C.cur().v === 'friends') C.refresh(); C.rail();
     }).subscribe(s => { if (s === 'SUBSCRIBED') presence.track({ nick: prof.nick, playing: prof.playing || null }); });
 
     myCh = sb.channel('hub-me-' + me.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'hub_messages', filter: 'to_id=eq.' + me.id }, async ({ new: m }) => {
+        if (window.SOC && SOC.isBlocked(m.from_id)) return;
         if (chatWith === m.from_id && C.cur().v === 'friends') { chatMsgs.push(m); sb.from('hub_messages').update({ read: true }).eq('id', m.id).then(() => {}); drawChat(); }
         else { unread[m.from_id] = (unread[m.from_id] || 0) + 1; C.rail(); }
         sfx.msg();
         hub.ovData && hub.ovData({ ...ovData(), msg: { from: m.from_id, body: m.body } });
         const p = profiles[m.from_id];
-        C.toast(`${p ? p.nick : '…'}: ${m.body.slice(0, 80)}`);
-        hub.notify(p ? p.nick : 'Miron Hub', m.body);
+        const pv = m.body.startsWith('sticker:') ? t2('стикер', 'sticker') : m.body.startsWith('img:') ? t2('картинка', 'image') : m.body.startsWith('🎮 invite:') ? t2('зовёт в игру', 'game invite') : m.body;
+        C.toast(`${p ? p.nick : '…'}: ${pv.slice(0, 80)}`);
+        hub.notify(p ? p.nick : 'Miron Hub', pv);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'hub_friends' }, async () => { await loadFriends(); C.rail(); if (C.cur().v === 'friends') C.refresh(); })
       .on('broadcast', { event: 'call' }, ({ payload }) => onCallSignal(payload))
@@ -195,7 +207,7 @@
     await ch.send({ type: 'broadcast', event: 'call', payload: { ...payload, from: me.id } });
     setTimeout(() => sb.removeChannel(ch), 1500);
   }
-  async function startCall(to) {
+  async function startCall(to, video) {
     if (call) return;
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
@@ -203,6 +215,8 @@
     call = { id: Math.random().toString(36).slice(2), peer: to, stream, out: true, st: 'ring', t0: 0, ice: [] };
     makePC();
     stream.getTracks().forEach(tr => call.pc.addTrack(tr, stream));
+    call.vs = call.pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
+    if (video) setTimeout(() => camOn(), 0);
     const offer = await call.pc.createOffer(); await call.pc.setLocalDescription(offer);
     await sendSig(to, { kind: 'offer', cid: call.id, sdp: offer, nick: prof.nick });
     unlock('call1');
@@ -213,7 +227,10 @@
     const pc = new RTCPeerConnection(ICE);
     call.pc = pc;
     pc.onicecandidate = e => { if (e.candidate) sendSig(call.peer, { kind: 'ice', cid: call.id, c: e.candidate }); };
-    pc.ontrack = e => { const a = document.getElementById('callAudio'); if (a) { a.srcObject = e.streams[0]; a.play().catch(() => {}); } };
+    pc.ontrack = e => {
+      if (e.track.kind === 'video') { e.track.onunmute = () => { call && (call.rv = true); drawCall(); }; e.track.onmute = () => { call && (call.rv = false); drawCall(); }; return; }
+      const a = document.getElementById('callAudio'); if (a) { a.srcObject = new MediaStream([e.track]); a.play().catch(() => {}); }
+    };
     pc.onconnectionstatechange = () => {
       if (!call) return;
       if (pc.connectionState === 'connected') { call.st = 'on'; call.t0 = Date.now(); stopRing(); drawCall(); }
@@ -242,6 +259,8 @@
     makePC();
     call.stream.getTracks().forEach(tr => call.pc.addTrack(tr, call.stream));
     await call.pc.setRemoteDescription(call.offer);
+    const vt = call.pc.getTransceivers().find(t => t.receiver.track && t.receiver.track.kind === 'video');
+    if (vt) { vt.direction = 'sendrecv'; call.vs = vt.sender; }
     for (const c of call.ice) call.pc.addIceCandidate(c).catch(() => {});
     const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
     call.st = 'connecting'; drawCall();
@@ -255,7 +274,25 @@
     clearTimeout(call.timeout); stopRing();
     try { call.pc && call.pc.close(); } catch {}
     try { call.stream && call.stream.getTracks().forEach(tr => tr.stop()); } catch {}
-    call = null; drawCall();
+    try { call.cam && call.cam.getTracks().forEach(tr => tr.stop()); call.scr && call.scr.getTracks().forEach(tr => tr.stop()); } catch {}
+    clearInterval(call.tick); call = null; drawCall();
+  }
+  // камера и показ экрана: подменяем видеодорожку без пересогласования
+  async function camOn() {
+    if (!call || !call.vs) return;
+    if (call.cam) { call.cam.getTracks().forEach(t => t.stop()); call.cam = null; await call.vs.replaceTrack(call.scr ? call.scr.getVideoTracks()[0] : null); drawCall(); return; }
+    try { call.cam = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }); }
+    catch { C.toast(t2('Нет доступа к камере', 'No camera access')); return; }
+    if (call.scr) { call.scr.getTracks().forEach(t => t.stop()); call.scr = null; }
+    await call.vs.replaceTrack(call.cam.getVideoTracks()[0]); unlock('video1'); drawCall();
+  }
+  async function screenOn() {
+    if (!call || !call.vs) return;
+    if (call.scr) { call.scr.getTracks().forEach(t => t.stop()); call.scr = null; await call.vs.replaceTrack(call.cam ? call.cam.getVideoTracks()[0] : null); drawCall(); return; }
+    try { call.scr = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }); }
+    catch { C.toast(t2('Показ экрана отменён', 'Screen share cancelled')); return; }
+    const tr = call.scr.getVideoTracks()[0]; tr.onended = () => { if (call && call.scr) screenOn(); };
+    await call.vs.replaceTrack(tr); unlock('screen1'); drawCall();
   }
   let ringT = null;
   function ring() { stopRing(); sfx.msg(); ringT = setInterval(() => sfx.msg(), 1400); }
@@ -267,12 +304,24 @@
     const p = profiles[call.peer] || { nick: call.nick || '…', avatar: '?', color: '#888' };
     const st = { ring: t2('Звоним…', 'Calling…'), incoming: t2('Входящий звонок', 'Incoming call'), connecting: t2('Соединяем…', 'Connecting…'), on: '' }[call.st];
     box.className = 'call ' + call.st;
-    box.innerHTML = `<audio id="callAudio" autoplay></audio>${avatarHTML(p, 'big')}<div class="ci"><b>${C.escHTML(p.nick)}</b><small class="ct">${st}</small></div><div class="cb"></div>`;
+    const vid = call.st === 'on' && (call.rv || call.cam || call.scr);
+    box.className = 'call ' + call.st + (vid ? ' vid' : '');
+    box.innerHTML = `<audio id="callAudio" autoplay></audio>${vid ? '<div class="cvid"><video id="callVideo" autoplay playsinline></video><video id="callSelf" autoplay playsinline muted></video></div>' : ''}${avatarHTML(p, 'big')}<div class="ci"><b>${C.escHTML(p.nick)}</b><small class="ct">${st}</small></div><div class="cb"></div>`;
+    if (vid) {
+      const rv = call.pc.getTransceivers().find(t => t.receiver.track && t.receiver.track.kind === 'video');
+      const v = box.querySelector('#callVideo'); if (rv && call.rv) { v.srcObject = new MediaStream([rv.receiver.track]); v.play().catch(() => {}); } else v.hidden = true;
+      const me2 = call.scr || call.cam, sv = box.querySelector('#callSelf'); if (me2) { sv.srcObject = me2; sv.play().catch(() => {}); } else sv.hidden = true;
+      v.ondblclick = () => v.requestFullscreen && v.requestFullscreen();
+    }
     const cb = box.querySelector('.cb');
     const btn = (cls, txt, fn) => { const b = C.el('button', 'cbtn ' + cls, txt); b.onclick = fn; cb.append(b); return b; };
     if (call.st === 'incoming') { btn('ok', ICON('phone'), accept); btn('no', ICON('close'), decline); }
     else {
-      if (call.st === 'on') { const m = btn('mute', ICON('mic'), () => { const tr = call.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); }); }
+      if (call.st === 'on') {
+        const m = btn('mute' + (call.stream.getAudioTracks()[0].enabled ? '' : ' off'), ICON('mic'), () => { const tr = call.stream.getAudioTracks()[0]; tr.enabled = !tr.enabled; m.classList.toggle('off', !tr.enabled); }); m.title = t2('Микрофон', 'Microphone');
+        const c = btn('mute' + (call.cam ? ' on' : ''), ICON('camera'), camOn); c.title = t2('Камера', 'Camera');
+        const sc = btn('mute' + (call.scr ? ' on' : ''), ICON('image'), screenOn); sc.title = t2('Показать экран', 'Share screen');
+      }
       btn('no', ICON('close'), () => hang(true));
     }
     if (call.st === 'on' && call.pc) { const a = box.querySelector('#callAudio'); const r = call.pc.getReceivers()[0]; if (r && r.track) { a.srcObject = new MediaStream([r.track]); a.play().catch(() => {}); } }
@@ -294,7 +343,7 @@
     box.onclick = () => C.go({ v: 'me' });
     return box;
   }
-  const unreadCount = () => Object.values(unread).reduce((a, b) => a + b, 0) + friends.filter(f => f.incoming).length;
+  const unreadCount = () => Object.values(unread).reduce((a, b) => a + b, 0) + friends.filter(f => f.incoming).length + (window.SOC ? SOC.unread() : 0);
 
   function field(lbl, inp) { const l = C.el('label', 'fl', `<span>${lbl}</span>`); l.append(inp); return l; }
   function input(type, ph, v = '') { const i = C.el('input'); i.type = type; i.placeholder = ph; i.value = v; i.spellcheck = false; return i; }
@@ -439,7 +488,8 @@
       const on = online[f.id];
       const r = C.el('div', 'fr' + (chatWith === f.id ? ' on' : ''));
       const st = on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
-      r.innerHTML = `${avatarHTML(p)}<i class="dot ${on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
+      const blk = window.SOC && SOC.isBlocked(f.id);
+      r.innerHTML = `${avatarHTML(p)}<i class="dot ${on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(blk ? t2('заблокирован', 'blocked') : st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
       r.onclick = () => openChat(f.id);
       r.querySelector('.ava').onclick = e => { e.stopPropagation(); C.go({ v: 'u', id: f.id }); };
       return r;
@@ -455,11 +505,13 @@
     const acc = friends.filter(f => f.status === 'accepted').sort((a, b) => (online[b.id] ? 1 : 0) - (online[a.id] ? 1 : 0));
     sec(t2('Друзья', 'Friends'), acc, row);
     sec(t2('Ждут ответа', 'Pending'), friends.filter(f => f.outgoing), f => { const p = profiles[f.id] || { nick: '…' }; return C.el('div', 'fr dim', `${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${t2('заявка отправлена', 'request sent')}</small></span>`); });
+    if (window.SOC) SOC.groupSection(left, chatWith);
     if (!friends.length) left.append(C.el('p', 'fine', t2('Пока пусто. Найди друга по нику: он есть у каждого в профиле.', 'Empty for now. Find a friend by nickname, it is on their profile.')));
     const right = C.el('div', 'chat');
     right.id = 'chat';
     wrap.append(left, right);
-    w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Друзья', 'Friends')}</h2><span class="mynick">${t2('Твой ник', 'Your nick')}: <b>${C.escHTML(prof.nick)}</b></span>`), wrap);
+    w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Друзья', 'Friends')}</h2><span class="mynick">${t2('Твой ник', 'Your nick')}: <b>${C.escHTML(prof.nick)}</b></span><a data-players>${t2('Все игроки', 'All players')}</a>`), wrap);
+    w.querySelector('[data-players]').onclick = () => C.go({ v: 'players' });
     setTimeout(drawChat, 0);
     return w;
   }
@@ -473,7 +525,8 @@
   function drawChat() {
     const box = document.getElementById('chat');
     if (!box) return;
-    if (!chatWith) { box.innerHTML = `<div class="cempty">${t2('Выбери друга слева', 'Pick a friend on the left')}</div>`; return; }
+    if (!chatWith) { box.innerHTML = `<div class="cempty">${t2('Выбери друга или группу слева', 'Pick a friend or a group on the left')}</div>`; return; }
+    if (String(chatWith).startsWith('g:')) { SOC.drawGroup(box, +String(chatWith).slice(2)); return; }
     const p = profiles[chatWith] || { nick: '…' };
     const on = online[chatWith];
     box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
@@ -486,11 +539,14 @@
     };
     const del = C.el('button', 'btn sq ghost', ICON('close')); del.title = t2('Удалить из друзей', 'Remove friend');
     del.onclick = async () => { if (!confirm(t2('Удалить из друзей?', 'Remove this friend?'))) return; await sb.from('hub_friends').delete().or(`and(a.eq.${me.id},b.eq.${chatWith}),and(a.eq.${chatWith},b.eq.${me.id})`); chatWith = null; await loadFriends(); C.refresh(); };
-    box.querySelector('.chead').append(invB, callB, del);
+    const vidB = C.el('button', 'btn sq', ICON('camera')); vidB.title = t2('Видеозвонок', 'Video call'); vidB.onclick = () => startCall(chatWith, true);
+    const menuB = C.el('button', 'btn sq ghost', ICON('flag')); menuB.title = t2('Ещё', 'More'); menuB.onclick = e => { e.stopPropagation(); SOC.userMenu(menuB, chatWith); };
+    box.querySelector('.chead').append(invB, callB, vidB, menuB, del);
     const hb = box.querySelector('.chead b'); hb.style.cursor = 'pointer'; hb.title = t2('Открыть профиль', 'Open profile'); hb.onclick = () => C.go({ v: 'u', id: chatWith });
     const ms = box.querySelector('.cmsgs');
     let lastDay = '';
-    chatMsgs.forEach(m => {
+    const shown = chatMsgs.filter(m => !(window.SOC && SOC.isBlocked(m.from_id) && m.from_id !== me.id));
+    shown.forEach(m => {
       const d = new Date(m.created_at), day = d.toLocaleDateString(L() ? 'en-GB' : 'ru-RU');
       if (day !== lastDay) { ms.append(C.el('div', 'cday', day)); lastDay = day; }
       const iv = /^🎮 invite:([a-z]+)$/.exec(m.body), ip = iv && C.P(iv[1]);
@@ -499,25 +555,29 @@
         b.style.setProperty('--c', ip.color);
         b.querySelector('p').innerHTML = `<img src="${ip.img}" alt=""><span><b>${m.from_id === me.id ? t2('Ты позвал в ', 'You invited to ') : t2('Зовёт в ', 'Invites you to ')}${C.escHTML(ip.name)}</b><small>${t2('приглашение в игру', 'game invite')}</small></span>`;
         if (m.from_id !== me.id) { const pb = C.el('button', 'btn main', '▶ ' + t2('Играть', 'Play')); pb.onclick = () => C.go({ v: 'p', id: ip.id }); b.querySelector('p').append(pb); }
-      } else b.querySelector('p').textContent = m.body;
+      } else SOC.fill(b.querySelector('p'), m);
+      b.dataset.mid = m.id;
       ms.append(b);
     });
     if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Сообщений пока нет.', 'No messages yet.')));
     ms.scrollTop = ms.scrollHeight;
+    SOC.reacts('dm', shown, ms).then(() => { ms.scrollTop = ms.scrollHeight; });
     const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = t2('Сообщение…', 'Message…'); inp.maxLength = 2000;
     const send = C.el('button', 'btn main sq', ICON('send'));
-    const doSend = async () => {
-      const body = inp.value.trim(); if (!body) return;
-      inp.value = '';
+    const doSend = async (raw) => {
+      const typed = typeof raw !== 'string';
+      const body = (typed ? inp.value : raw).trim(); if (!body) return;
+      if (typed) inp.value = '';
       const r = await sb.from('hub_messages').insert({ to_id: chatWith, body }).select().single();
-      if (r.error) { sfx.err(); C.toast(r.error.message); inp.value = body; return; }
+      if (r.error) { sfx.err(); C.toast(r.error.message); if (typed) inp.value = body; return; }
       chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats);
       unlock('chat1'); if (stats.sent >= 100) unlock('chat100');
       drawChat(); const ni = document.querySelector('#chat textarea'); if (ni) ni.focus();
     };
-    send.onclick = doSend;
+    send.onclick = () => doSend();
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } };
     box.querySelector('.cin2').append(inp, send);
+    SOC.composer(box.querySelector('.cin2'), b => doSend(b));
   }
 
   // ---------- данные для оверлея ----------
@@ -545,11 +605,14 @@
 
   window.ACC = {
     ovData, quickSend, lastMsgs, call: id => startCall(id),
-    async init(ctx) { C = ctx; window.PROF && PROF.init(ctx); day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
+    async init(ctx) { C = ctx; window.PROF && PROF.init(ctx); window.SOC && SOC.init(ctx); day(); checkAll(); try { await initSB(); } catch (e) { console.warn(e); } },
     chip, track, unreadCount, renderMe, renderFriends, checkAll, syncPlay,
     get user() { return me; },
     _: { get sb() { return sb; }, get me() { return me; }, get prof() { return prof; }, set prof(v) { prof = v; }, get got() { return got; }, get friends() { return friends; }, get online() { return online; },
       achGrid, ACH, A, xp, level, lvlBase, totalPlay, unlock, avatarHTML, profiles, t2, input, field, editProfile: () => editProfile(), signOut: async () => { if (me.is_anonymous && !confirm(t2('Аккаунт без почты нельзя вернуть после выхода. Выйти?', 'A no-email account cannot be restored after signing out. Sign out?'))) return; await sb.auth.signOut(); onLogout(); },
-      chat: id => { chatWith = id; C.go({ v: 'friends' }); openChat(id); }, call: id => startCall(id), loadFriends, SB_URL }
+      chat: id => { chatWith = id; C.go({ v: 'friends' }); openChat(id); },
+      setChat: id => { chatWith = id; chatMsgs = []; }, getChat: () => chatWith,
+      countSent: () => { stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); unlock('chat1'); if (stats.sent >= 100) unlock('chat100'); },
+      notifyGames: () => !(C.settings && C.settings().notifyGames === false), call: id => startCall(id), loadFriends, SB_URL }
   };
 })();

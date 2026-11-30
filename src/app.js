@@ -446,6 +446,7 @@
     else if (cur.v === 'friends') n = ACC.renderFriends();
     else if (cur.v === 'u') n = (ACC.user && cur.id === ACC.user.id) ? ACC.renderMe() : PROF.view(cur.id);
     else if (cur.v === 'top') n = PROF.top(cur.tab);
+    else if (cur.v === 'players') n = SOC.players();
     else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
     else n = renderHome();
     if (!scroll) n.classList.remove('fade');

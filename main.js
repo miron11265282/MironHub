@@ -488,6 +488,7 @@ app.whenReady().then(() => {
   loadState();
   // микрофон только для звонков, остальное запрещено
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb((perm === 'media' || perm === 'notifications' || perm === 'display-capture') && /^file:/.test(wc.getURL())));
+  if (session.defaultSession.setDisplayMediaRequestHandler) session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).then(s => cb(s[0] ? { video: s[0] } : {})).catch(() => cb({})); });
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media' || perm === 'notifications');
   createWindow();
   makeTray();

@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Hub 2.2: группы, голос, видео и экран",
+   "titleEn": "Hub 2.2: groups, voice, video and screen",
+   "text": "Групповые чаты с голосовым каналом, видеозвонки и показ экрана, свои рисованные стикеры, картинки в чате, реакции, «друг запустил игру», блокировка и жалобы, список всех игроков.",
+   "textEn": "Group chats with a voice channel, video calls and screen sharing, hand-drawn stickers, images in chat, reactions, game start alerts, block and report, all players list."
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.1: профиль как в Steam",
    "titleEn": "Hub 2.1: a Steam-like profile",
    "text": "Фон профиля из кадра твоей игры, рамки за уровень, статус, своя аватарка, витрина, значки, часы по играм, комментарии и таблицы лидеров. На главной теперь настоящие кадры из игр.",

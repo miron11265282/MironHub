@@ -112,3 +112,60 @@
 .invmenu button:hover{background:var(--card)}
 .invmenu img{width:30px;height:30px;border-radius:4px;object-fit:cover;object-position:75% 60%}
 .btn.keycap{font-family:var(--mono);font-size:13px;min-width:150px;justify-content:center}.btn.keycap.wait{border-color:var(--rust);color:var(--rust2)}
+/* 2.2 соцфункции */
+.capr{display:flex;align-items:center;justify-content:space-between;padding-right:4px}
+.capr .mini{width:24px;height:24px;border-radius:3px;border:1px solid var(--line2);background:var(--card2);color:var(--ink2);display:grid;place-items:center;padding:0}
+.capr .mini .i{width:14px;height:14px}
+.gava{font-size:16px!important}
+.mynick+a,[data-players]{margin-left:auto;font-weight:600;font-size:14px}
+.msg2.stkm{background:none!important;border:0!important;padding:0}
+.stk svg{width:120px;height:120px;display:block}
+.msg2.imgm{padding:4px 4px 2px}
+.cimg{display:block;max-width:320px;max-height:260px;border-radius:3px;cursor:zoom-in}
+.msg2{position:relative}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rx{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 6px;border:1px solid var(--line2);border-radius:11px;background:var(--bg2);color:var(--c,var(--mute));font-size:12px}
+.rx .i{width:13px;height:13px}
+.rx b{color:var(--ink2);font-weight:600}
+.rx.mine{border-color:var(--c)}
+.rx.add{opacity:0;color:var(--mute)}
+.msg2:hover .rx.add{opacity:1}
+.rxpick,.stkpick{position:absolute;z-index:30;display:flex;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line2);border-radius:4px}
+.rxpick{bottom:100%;left:0}
+.rxpick button{width:30px;height:30px;border:0;background:none;border-radius:3px;display:grid;place-items:center}
+.rxpick button:hover{background:var(--card2)}
+.cin2{position:relative}
+.stkpick{bottom:100%;left:8px;flex-wrap:wrap;width:330px}
+.stkpick button{width:72px;height:72px;padding:2px;border:0;background:none;border-radius:4px}
+.stkpick button:hover{background:var(--card2)}
+.stkpick svg{width:100%;height:100%}
+.cin2 .btn.sq.ghost{width:40px;flex:none}
+.gfrom{display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.gfrom .ava{width:22px;height:22px;font-size:11px}
+.vcbar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.vcbar[hidden]{display:none}
+.vcl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ok);font-size:13px}
+.vcm{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border:1px solid var(--line2);border-radius:3px;font-size:13px}
+.vcm .ava{width:22px;height:22px;font-size:11px}
+.vcm.ok{border-color:var(--ok)}.vcm.wait{opacity:.6}.vcm.muted{text-decoration:line-through}
+.vcbar .btn.sq{width:34px;height:34px}
+.vcbar .btn.off{opacity:.5}
+.umenu .danger{color:#e5765f}
+.gpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gpick button{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid var(--line2);border-radius:3px;background:var(--bg2)}
+.gpick button .ava{width:28px;height:28px;font-size:13px}
+.gpick button.on{border-color:var(--rust);background:color-mix(in srgb,var(--rust) 14%,var(--bg2))}
+textarea.rep{width:100%;min-height:110px;border:1px solid var(--line2);border-radius:4px;background:var(--bg2);color:var(--ink);font:inherit;padding:10px;margin-bottom:12px;user-select:text}
+.psearch{width:100%;max-width:420px;height:40px;border:1px solid var(--line2);border-radius:4px;background:var(--bg2);color:var(--ink);font:inherit;padding:0 12px;margin:0 0 12px}
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#59606a}
+.pdot.on{background:#57a7e0}.pdot.play{background:#8fbf5a}
+.lbr .btn.sq{width:34px;height:34px}
+.lbr:has(.btn.sq){grid-template-columns:44px auto 1fr auto auto}
+.call.vid{width:520px}
+.cvid{grid-column:1/-1;position:relative;background:#000;border-radius:4px;overflow:hidden;aspect-ratio:16/9}
+.cvid #callVideo{width:100%;height:100%;object-fit:contain;display:block}
+.cvid #callSelf{position:absolute;right:8px;bottom:8px;width:28%;border:2px solid var(--line2);border-radius:3px;background:#111}
+.cvid [hidden]{display:none}
+.cbtn{display:grid;place-items:center}
+.cbtn .i{width:22px;height:22px}
+.cbtn.on{background:#3f8fd2}

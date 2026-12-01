@@ -240,7 +240,7 @@
     w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
     const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
     if (window.LCH && !WEB()) LCH.section(w);
-    const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '07', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
+    const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '08', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
     w.append(el('div', 'h-sec', `<span class="stamp">${L() ? 'SOON' : 'СКОРО'}</span><h2>${L() ? 'Coming soon' : 'Скоро'}</h2>`));
     const sg = el('div', 'grid soon');
     soon.forEach((x, i) => {
@@ -290,7 +290,7 @@
   // ---------- скины: у каждого проекта своё оформление ----------
   const rnd = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
   function frameTitle(p) {
-    return { flashlab: 'fastboot — flashlab7', techshop: 'TECHSHOP.EXE', mess: 'miron1126mess', techverse: 'Пуск', numerology: '✦ 1 · 9 · 7', phonelogy: '' }[p.id] || '';
+    return { flashlab: 'fastboot — flashlab7', techshop: 'TECHSHOP.EXE', mess: 'miron1126mess', techverse: 'Пуск', numerology: '✦ 1 · 9 · 7', phonelogy: '', signallost: 'NO SIGNAL' }[p.id] || '';
   }
   function preFor(p, tag) {
     if (p.id === 'flashlab') return `<pre class="term"><span>$ fastboot devices</span><span>FL7-${tag.replace(/\W/g, '') || '7'}  fastboot</span><span>$ fastboot flash boot boot.img</span><span class="ok">OKAY [ 0.42s ]</span><i class="cur"></i></pre>`;

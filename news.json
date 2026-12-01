@@ -2,6 +2,14 @@
  "items": [
   {
    "date": "2026-12-01",
+   "title": "Новая игра: Signal Lost",
+   "titleEn": "New game: Signal Lost",
+   "text": "Детектив-головоломка: восстанавливай удалённые фото, переписку и голосовые записи со старых телефонов и раскрой историю Лизы Орловой, пропавшей в ночь Праздника маяка. 4 телефона, 5 видов головоломок, доска улик и 3 концовки. Уже в каталоге Hub.",
+   "textEn": "A detective puzzle: recover deleted photos, chats and voice memos from old phones and uncover the story of Lisa Orlova, who vanished on the night of the Lighthouse Festival. 4 phones, 5 puzzle types, an evidence board and 3 endings. Already in the Hub catalog.",
+   "url": "https://miron11265282.github.io/SignalLost-Miron1126/"
+  },
+  {
+   "date": "2026-12-01",
    "title": "Hub 2.6: Hub в браузере и на Android, мини-игра, комментарии в блоге",
    "titleEn": "Hub 2.6: Hub in the browser and on Android, mini-game, blog comments",
    "text": "Hub теперь открывается в браузере и ставится на Android как приложение: новости, друзья, чат, награды и профиль те же. Пока качается игра, можно разложить детали в мини-игре. Под постами дев-блога появились лайки и комментарии. И пара пасхалок для тех, кто ищет.",

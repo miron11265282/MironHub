@@ -78,6 +78,19 @@
         linux: [],
         mac: []
       }
+    },
+    {
+      id: 'signallost', no: '07', name: 'Signal Lost', repo: 'miron11265282/SignalLost-Miron1126',
+      color: '#e3a64a', img: 'img/signallost.jpg', exe: /signal ?lost/i,
+      genre: ['Игра · детектив-головоломка', 'Game · detective puzzle'],
+      text: ['Восстанавливай удалённые фото, переписку и голосовые записи со старых телефонов и раскрой историю девушки, пропавшей пятнадцать лет назад.',
+        'Recover deleted photos, chats and voice memos from old phones and uncover the story of a girl who vanished fifteen years ago.'],
+      site: IO + 'SignalLost-Miron1126/', web: IO + 'SignalLost-Miron1126/play/',
+      assets: {
+        win: [[/Portable\.exe$/i, 'portable'], [/Setup\.exe$/i, 'setup']],
+        linux: [[/\.AppImage$/i, 'appimage']],
+        mac: [[/Mac-{arch}\.dmg$/i, 'dmg']]
+      }
     }
   ];
   const LINKS = {

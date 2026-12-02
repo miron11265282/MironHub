@@ -1,0 +1,34 @@
+name: Telegram post
+
+# Ручной пост в Telegram-канал с произвольным текстом (например, о новой версии другой игры).
+# Использует те же секреты, что и Telegram: TG_BOT_TOKEN, TG_CHAT_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: Текст поста
+        required: true
+      url:
+        description: Ссылка (необязательно)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send
+        env:
+          TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          CHAT: ${{ secrets.TG_CHAT_ID }}
+          TXT: ${{ inputs.text }}
+          URL: ${{ inputs.url }}
+        run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]'); CHAT=$(printf '%s' "$CHAT" | tr -d '[:space:]')
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "Нет TG_BOT_TOKEN / TG_CHAT_ID"; exit 1; fi
+          TEXT=$(printf '%b' "$TXT"); [ -n "$URL" ] && TEXT=$(printf '%s\n\n%s' "$TEXT" "$URL")
+          R=$(curl -sS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}")
+          if [ "$(echo "$R" | jq -r .ok)" != "true" ]; then echo "Telegram: $(echo "$R" | jq -r .description)"; exit 1; fi
+          echo "Отправлено"

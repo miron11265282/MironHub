@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 3.1: Steam, Epic, коллекции и статистика",
+   "titleEn": "Hub 3.1: Steam, Epic, collections and stats",
+   "text": "Библиотека сама находит игры из Steam, Epic Games, GOG и itch.io и подтягивает обложки. Игры можно раскладывать по коллекциям, скрывать и писать к ним заметки. Появилась статистика: график по дням и время по каждой игре. Загрузки можно ставить на паузу, после обрыва сети они продолжаются с того же места. Перед установкой Hub проверяет место на диске. Игры можно обновлять ночью, задавать параметры запуска, запускать от администратора, делать ярлык на рабочий стол и переносить в другую папку.",
+   "textEn": "The Library finds your Steam, Epic Games, GOG and itch.io games and fetches covers. Sort games into collections, hide them and keep notes. New stats: a chart by day and time per game. Downloads can be paused and resume after a network drop. Hub checks disk space before installing. Update games at night, set launch arguments, run as admin, make a desktop shortcut or move a game to another folder."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 3.0: новая витрина, библиотека и большой экран",
    "titleEn": "Hub 3.0: new storefront, library and big screen",
    "text": "Главная стала витриной: большая карусель с роликами игр, полки «Продолжить», «Новое» и «Популярное у друзей», часы и погода. Появилась Библиотека с фильтрами, сортировкой, сеткой или списком. При наведении на игру играет короткий ролик. Большой экран для телевизора и геймпада, поиск по всему Hub на Ctrl+K, новые заголовки и плавные переходы. Звук наведения теперь выключен по умолчанию.",

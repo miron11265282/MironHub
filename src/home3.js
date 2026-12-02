@@ -154,6 +154,15 @@
       const b = C.el('button', 'btn main play sm', C.ico('play')); b.onclick = async e => { e.stopPropagation(); const r = await hub.launch(g.id); if (!r.err) { sfx.launch(); ACC.track('launch', g.id); } }; c.querySelector('.bd').append(b);
       c.onclick = () => C.go({ v: 'lib', tab: 'own' }); cards.push(c);
     });
+    if (window.L31) {
+      const st = L31.tabs().flatMap(k => L31.items(k)).filter(g => g.last && Date.now() - g.last < 30 * 864e5 && !L31.isHidden(g.id)).sort((a, b) => b.last - a.last).slice(0, 8);
+      st.forEach(g => {
+        const c = C.el('div', 'wc3');
+        c.innerHTML = `<div class="shot">${g.img ? `<img src="${E(g.img)}" alt="" loading="lazy">` : `<span class="cgph">${E((g.name || '?')[0])}</span>`}<span class="src31">${L31.STORE[g.src]}</span></div><div class="bd"><b>${E(g.name)}</b><small>${t2('Последний запуск: ', 'Last played: ')}${C.ago(new Date(g.last).toISOString())}</small></div>`;
+        const b = C.el('button', 'btn main play sm', C.ico('play')); b.onclick = e => { e.stopPropagation(); L31.launch(g); }; c.querySelector('.bd').append(b);
+        c.onclick = () => C.go({ v: 'lib', tab: g.src }); cards.push(c);
+      });
+    }
     return shelf(t2('Продолжить', 'Continue'), cards, [t2('Вся библиотека →', 'Whole library →'), () => C.go({ v: 'lib' })]);
   }
   function newShelf() {
@@ -188,37 +197,47 @@
   }
 
   // ---------- библиотека ----------
-  let libS = JSON.parse(localStorage.getItem('hubLib') || '{"view":"grid","sort":"name","filter":"all"}');
+  let libS = JSON.parse(localStorage.getItem('hubLib') || '{"view":"grid","sort":"name","filter":"all","coll":""}');
   const saveLib = () => localStorage.setItem('hubLib', JSON.stringify(libS));
   function library(tab) {
     tab = tab || 'hub';
     const w = C.el('div', 'fade lib3');
     w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Библиотека', 'Library')}</h2>`));
     const tabs = C.el('div', 'tabs3');
-    const TABS = [['hub', 'Miron Hub'], ['steam', 'Steam'], ['epic', 'Epic Games'], ['own', t2('Другие', 'Other')]];
-    TABS.forEach(([k, n]) => { const b = C.el('button', k === tab ? 'on' : '', n); b.onclick = () => C.go({ v: 'lib', tab: k }); tabs.append(b); });
+    const L31 = window.L31;
+    const TABS = [['hub', 'Miron Hub'], ...(L31 ? L31.tabs().map(k => [k, L31.STORE[k]]) : []), ['own', t2('Другие', 'Other')], ['sep'], ['stats', t2('Статистика', 'Stats')], ['dl', t2('Загрузки', 'Downloads')]];
+    TABS.forEach(([k, n]) => {
+      if (k === 'sep') { tabs.append(C.el('span', 'grow')); return; }
+      const cnt = k === 'hub' ? C.PROJECTS.length : k === 'own' ? (window.LCH ? LCH.custom.length : 0) : L31 && L31.STORE[k] ? L31.items(k).length : null;
+      const b = C.el('button', k === tab ? 'on' : '', `${n}${cnt ? ` <small>${cnt}</small>` : ''}`); b.onclick = () => C.go({ v: 'lib', tab: k }); tabs.append(b);
+    });
     w.append(tabs);
+    if (tab === 'stats') { L31.statsView(w); return w; }
+    if (tab === 'dl') { L31.downloadsView(w); return w; }
     const bar = C.el('div', 'libbar');
     const seg = (opts, key) => { const s = C.el('div', 'seg'); opts.forEach(([v, n]) => { const b = C.el('button', libS[key] === v ? 'on' : '', n); b.onclick = () => { libS[key] = v; saveLib(); C.refresh(); }; s.append(b); }); return s; };
-    bar.append(
-      seg([['all', t2('Все', 'All')], ['inst', t2('Установлено', 'Installed')], ['upd', t2('Есть обновление', 'Has update')], ['no', t2('Не установлено', 'Not installed')]], 'filter'),
-      seg([['name', t2('По названию', 'By name')], ['time', t2('По времени', 'By playtime')], ['last', t2('По запуску', 'By last played')]], 'sort'),
+    if (tab === 'hub') bar.append(seg([['all', t2('Все', 'All')], ['inst', t2('Установлено', 'Installed')], ['upd', t2('Есть обновление', 'Has update')], ['no', t2('Не установлено', 'Not installed')]], 'filter'));
+    bar.append(seg([['name', t2('По названию', 'By name')], ['time', t2('По времени', 'By playtime')], ['last', t2('По запуску', 'By last played')]], 'sort'),
       seg([['grid', t2('Сетка', 'Grid')], ['list', t2('Список', 'List')]], 'view'));
     w.append(bar);
+    if (L31) { if (libS.coll && !(libS.coll in L31.LS('hubColl', {}))) libS.coll = ''; w.append(L31.collBar(libS.coll || '', n => { libS.coll = n; saveLib(); C.refresh(); })); }
     let items = [];
-    if (tab === 'hub') items = C.PROJECTS.map(p => { const d = C.info[p.id] || {}; const i = d.installed || {}; return { kind: 'hub', p, name: C.pname(p), play: i.play || 0, last: i.last || 0, inst: !!d.installed, upd: C.hasUpd(d) }; });
-    else if (tab === 'own') items = (window.LCH ? LCH.custom : []).filter(g => !g.src || g.src === 'own').map(g => ({ kind: 'own', g, name: g.name, play: g.play || 0, last: g.last || 0, inst: true }));
-    else items = (window.LCH && LCH.store ? LCH.store(tab) : []).map(g => ({ kind: tab, g, name: g.name, play: g.play || 0, last: g.last || 0, inst: true }));
-    const f = libS.filter;
+    if (tab === 'hub') items = C.PROJECTS.map(p => { const d = C.info[p.id] || {}; const i = d.installed || {}; return { kind: 'hub', id: p.id, p, name: C.pname(p), play: i.play || 0, last: i.last || 0, inst: !!d.installed, upd: C.hasUpd(d) }; });
+    else if (tab === 'own') items = (window.LCH ? LCH.custom : []).map(g => ({ kind: 'own', id: g.id, g: { ...g, src: 'own' }, name: g.name, play: g.play || 0, last: g.last || 0, inst: true }));
+    else if (L31) items = L31.items(tab).map(g => ({ kind: tab, id: g.id, g, name: g.name, play: g.play || 0, last: g.last || 0, inst: true }));
+    const f = tab === 'hub' ? libS.filter : 'all';
     items = items.filter(x => f === 'all' || (f === 'inst' && x.inst) || (f === 'upd' && x.upd) || (f === 'no' && !x.inst));
+    if (L31) items = items.filter(x => L31.inColl(libS.coll || '', x.id) && (C.showHidden ? L31.isHidden(x.id) : !L31.isHidden(x.id)));
     items.sort((a, b) => libS.sort === 'time' ? b.play - a.play : libS.sort === 'last' ? b.last - a.last : a.name.localeCompare(b.name));
     if (!items.length) {
-      const msg = tab === 'steam' || tab === 'epic' ? t2('Игры из этого магазина появятся здесь в Hub 3.1: Hub сам найдёт их на компьютере.', 'Games from this store will show up here in Hub 3.1: Hub will find them on your PC.') : tab === 'own' ? t2('Здесь будут игры, которые ты добавишь сам.', 'Games you add yourself will be here.') : t2('Под этот фильтр ничего не подходит.', 'Nothing matches this filter.');
+      const msg = C.showHidden ? t2('Скрытых игр нет.', 'No hidden games.') : libS.coll ? t2('В этой коллекции пока пусто. Добавь игры через «⋯» на карточке.', 'This collection is empty. Add games with "⋯" on a card.') : tab === 'steam' || tab === 'epic' ? t2('Hub не нашёл игр ' + L31.STORE[tab] + ' на этом компьютере. Если они есть, нажми «Искать снова».', 'Hub found no ' + L31.STORE[tab] + ' games on this computer. If you have some, press "Scan again".') : tab === 'own' ? t2('Здесь будут игры, которые ты добавишь сам.', 'Games you add yourself will be here.') : t2('Под этот фильтр ничего не подходит.', 'Nothing matches this filter.');
       const e = C.el('div', 'empty3', `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="18" width="44" height="32" rx="3"/><path d="M10 26h44M22 18v-4h20v4"/></svg><p>${msg}</p>`);
       if (tab === 'own' && window.LCH) { const b = C.el('button', 'btn main', `${ICON('plus')}<span>${t2('Добавить игру', 'Add a game')}</span>`); b.onclick = () => LCH.addGame(); e.append(b); }
+      if ((tab === 'steam' || tab === 'epic') && L31) { const b = C.el('button', 'btn', t2('Искать снова', 'Scan again')); b.onclick = async () => { b.disabled = true; await L31.load(true); C.refresh(); }; e.append(b); }
       w.append(e); return w;
     }
     const g = C.el('div', libS.view === 'list' ? 'llist' : 'grid lgrid');
+    const notes = L31 ? L31.notes() : {};
     items.forEach(x => {
       const c = C.el('div', 'lcard');
       if (x.kind === 'hub') {
@@ -229,15 +248,23 @@
         c.onclick = e => { if (!e.target.closest('button')) C.go({ v: 'p', id: p.id }); };
       } else {
         const gm = x.g;
-        c.innerHTML = `<div class="shot">${gm.img ? `<img src="${E(gm.img)}" alt="" loading="lazy">` : `<span class="cgph">${E((gm.name || '?')[0])}</span>`}${gm.running ? `<span class="badge ok">${t2('Запущено', 'Running')}</span>` : ''}</div><div class="bd"><b>${E(gm.name)}</b><small>${x.play ? C.dur(x.play) : t2('не запускал в Hub', 'not played in Hub')}</small></div>`;
+        c.innerHTML = `<div class="shot">${gm.img ? `<img src="${E(gm.img)}" alt="" loading="lazy">` : `<span class="cgph">${E((gm.name || '?')[0])}</span>`}${gm.running ? `<span class="badge ok">${t2('Запущено', 'Running')}</span>` : ''}${L31 && L31.STORE[gm.src] ? `<span class="src31">${L31.STORE[gm.src]}</span>` : ''}</div><div class="bd"><b>${E(gm.name)}</b><small>${x.play ? C.dur(x.play) : gm.src === 'steam' || gm.src === 'epic' ? (x.last ? t2('запуск ', 'played ') + C.ago(new Date(x.last).toISOString()) : t2('ещё не запускал', 'not played yet')) : t2('не запускал в Hub', 'not played in Hub')}${gm.size ? ' · ' + Math.round(gm.size / 1073741824 * 10) / 10 + t2(' ГБ', ' GB') : ''}</small></div>`;
         const b = C.el('button', 'btn main play', `${C.ico('play')}<span>${t2('Играть', 'Play')}</span>`);
-        b.onclick = async () => { const r = await hub.launch(gm.id); if (r.err) { sfx.err(); C.toast(t2('Не получилось запустить', 'Could not launch')); } else { sfx.launch(); ACC.track('launch', gm.id); } };
+        b.onclick = () => (L31 ? L31.launch(gm) : hub.launch(gm.id));
         c.querySelector('.bd').append(b);
+        const img = c.querySelector('.shot img'); if (img) img.onerror = () => { img.replaceWith(C.el('span', 'cgph', E((gm.name || '?')[0]))); };
+      }
+      if (L31) {
+        const mb = C.el('button', 'btn sq ghost more31', '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>');
+        mb.title = t2('Ещё', 'More'); mb.onclick = e => { e.stopPropagation(); L31.menu(mb, { id: x.id, name: x.name, kind: x.kind, src: x.g && x.g.src }); };
+        c.querySelector('.shot').append(mb);
+        if (notes[x.id]) { const n = C.el('div', 'nt31', `${ICON('note')}<span>${E(notes[x.id].split('\n')[0].slice(0, 80))}</span>`); n.title = notes[x.id]; n.onclick = e => { e.stopPropagation(); L31.note(x.id, x.name); }; c.querySelector('.bd').insertBefore(n, c.querySelector('.bd .btn')); }
       }
       g.append(c);
     });
     w.append(g);
     if (tab === 'own' && window.LCH) { const b = C.el('button', 'btn', `${ICON('plus')}<span>${t2('Добавить игру', 'Add a game')}</span>`); b.style.marginTop = '18px'; b.onclick = () => LCH.addGame(); w.append(b); }
+    if ((tab === 'steam' || tab === 'epic' || tab === 'gog' || tab === 'itch') && L31) { const b = C.el('button', 'btn ghost', t2('Искать снова', 'Scan again')); b.style.marginTop = '18px'; b.onclick = async () => { b.disabled = true; await L31.load(true); C.refresh(); }; w.append(b); }
     return w;
   }
 
@@ -312,6 +339,8 @@
       if (d && d.installed && d.installed.exec) all.push({ g: t2('Действия', 'Actions'), n: t2('Запустить ', 'Launch ') + C.pname(p), s: '', ic: 'play', f: () => C.launch(p) });
     });
     (window.LCH ? LCH.custom : []).forEach(g => all.push({ g: t2('Игры', 'Games'), n: g.name, s: t2('своя игра', 'own game'), ic: 'pad', f: () => hub.launch(g.id) }));
+    if (window.L31) L31.tabs().forEach(k => L31.items(k).forEach(g => all.push({ g: t2('Игры', 'Games'), n: g.name, s: L31.STORE[k], img: g.img, f: () => L31.launch(g) })));
+    [['stats', t2('Статистика игр', 'Game stats')], ['dl', t2('Загрузки', 'Downloads')]].forEach(([tab, n]) => all.push({ g: t2('Страницы', 'Pages'), n, s: '', ic: 'clock', f: () => C.go({ v: 'lib', tab }) }));
     [['home', t2('Главная', 'Home'), 'home'], ['lib', t2('Библиотека', 'Library'), 'pad'], ['news', t2('Новости', 'News'), 'note'], ['store', t2('Награды и магазин', 'Rewards and store'), 'star'], ['top', t2('Лидеры', 'Leaders'), 'trophy'], ['friends', t2('Друзья и чат', 'Friends and chat'), 'friends'], ['players', t2('Все игроки', 'All players'), 'globe'], ['settings', t2('Настройки', 'Settings'), 'edit'], ['me', t2('Мой профиль', 'My profile'), 'user']]
       .forEach(([v, n, ic]) => all.push({ g: t2('Страницы', 'Pages'), n, s: '', ic, f: () => C.go({ v }) }));
     all.push({ g: t2('Действия', 'Actions'), n: t2('Большой экран', 'Big screen'), s: t2('для телевизора и геймпада', 'for TV and gamepad'), ic: 'pad', f: bigOpen });

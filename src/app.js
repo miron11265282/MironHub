@@ -130,6 +130,7 @@
       return b;
     }
     if (!d) { b.innerHTML = `<span>${t('loading')}</span>`; b.disabled = true; return b; }
+    if (window.L31 && L31.LS('hubPaused', {})[p.id] && d.asset) { b.innerHTML = `${ico('dl')}<span>${L() ? 'Resume' : 'Продолжить'}</span><small>${L() ? 'paused' : 'пауза'}</small>`; b.onclick = () => doInstall(p); return b; }
     if (d.running) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t('running')}</span>`; b.disabled = true; return b; }
     if (hasUpd(d)) { b.innerHTML = `${ico('up')}<span>${t('update')}</span><small>${mb(d.asset.size)}</small>`; b.onclick = () => doInstall(p); return b; }
     if (d.installed && d.installed.exec) { b.className = 'btn main play'; b.innerHTML = `${ico('play')}<span>${t(p.id === 'mess' || p.id === 'techverse' ? 'open' : 'play')}</span>`; b.onclick = () => doLaunch(p); return b; }
@@ -144,8 +145,13 @@
     const wasInst = !!(info[p.id] && info[p.id].installed);
     const r = await hub.install(p.id);
     delete prog[p.id]; dlFun();
-    if (r.err) { if (r.err !== 'cancel') { sfx.err(); toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); } }
+    if (r.err) {
+      if (r.err === 'paused') toast(pname(p) + (L() ? ': paused, progress kept' : ': пауза, скачанное сохранено'));
+      else if (/^nospace:/.test(r.err)) { sfx.err(); toast(pname(p) + (L() ? ': not enough disk space, need about ' : ': мало места на диске, нужно около ') + r.err.split(':')[1] + (L() ? ' MB' : ' МБ')); }
+      else if (r.err !== 'cancel') { sfx.err(); toast(`${pname(p)}: ${r.err === 'no-exec' ? t('noExec') : t('err') + ' — ' + r.err}`); }
+    }
     else {
+      { const x = L31.LS('hubPaused', {}); delete x[p.id]; L31.SV('hubPaused', x); }
       info[p.id] = r.ok;
       const k = info[p.id].installed && info[p.id].installed.kind;
       if (k === 'dmg') toast(t('dmg'));
@@ -346,6 +352,7 @@
     [['globe', t('site'), p.site], ['gh', 'GitHub', 'https://github.com/' + p.repo], ['dl', 'Releases', 'https://github.com/' + p.repo + '/releases']]
       .forEach(([i, n, u]) => { if (!u) return; const a = el('a', 'lk', `${ico(i)}<span>${n}</span>`); a.onclick = () => hub.open(u); links.append(a); });
     side.append(about, links);
+    if (window.L31) side.append(L31.noteBox(id, pname(p)));
     if (d && (d.installed || (d.asset && d.asset.kind === 'setup'))) {
       const mg = el('div', 'box', `<h4>${t('manage')}</h4>`);
       const add = (i, n, fn, cls) => { const x = el('a', 'lk' + (cls ? ' ' + cls : ''), `${ico(i)}<span>${n}</span>`); x.onclick = fn; mg.append(x); };
@@ -384,6 +391,7 @@
     const ch = el('button', 'btn', t('change')); ch.onclick = async () => { const d = await hub.pickDir(); if (d) { B.lib = d; refresh(); } };
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
     LCH.settings(s, item, seg, setS, el, B);
+    L31.settings(s, item, seg, setS, B);
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
     s.append(item(t('hide'), t('hideS'), sw));
     const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
@@ -527,7 +535,8 @@
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
-    H3.init({ el, L, t, info, prog, PROJECTS, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p) });
+    const ctx3 = { el, L, t, info, prog, PROJECTS, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur };
+    H3.init(ctx3); L31.init(ctx3);
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();

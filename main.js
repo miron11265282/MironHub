@@ -94,26 +94,47 @@ function send(ch, d) { if (win && !win.isDestroyed()) win.webContents.send(ch, d
 function progress(id, d) { busy.set(id, d); send('progress', { id, ...d }); }
 
 async function download(id, url, dest, size) {
-  const r = await net.fetch(url, { headers: { 'User-Agent': 'MironHub' } });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const total = Number(r.headers.get('content-length')) || size || 0;
   const tmp = dest + '.part';
-  const f = fs.createWriteStream(tmp);
-  const reader = r.body.getReader();
-  let got = 0, last = 0, t0 = Date.now();
   const job = busy.get(id) || {};
+  let tries = 0, t0 = Date.now(), last = 0, base = 0;
   while (true) {
-    if (job.cancel) { reader.cancel().catch(() => {}); f.destroy(); await fsp.rm(tmp, { force: true }); throw new Error('cancel'); }
-    const { done, value } = await reader.read();
-    if (done) break;
-    got += value.length;
-    if (!f.write(Buffer.from(value))) await new Promise(res => f.once('drain', res));
-    const lim = Number(state.settings.speedLimit) || 0; // МБ/с
-    if (lim > 0) { const need = got / (lim * 1048576) * 1000 - (Date.now() - t0); if (need > 5) await new Promise(r => setTimeout(r, Math.min(need, 2000))); }
-    const now = Date.now();
-    if (now - last > 120) { last = now; progress(id, { ...job, phase: 'dl', got, total, speed: got / Math.max(1, (now - t0) / 1000) }); }
+    let got = 0;
+    try { got = fs.existsSync(tmp) ? fs.statSync(tmp).size : 0; } catch {}
+    if (size && got >= size) break;
+    base = base || got;
+    const headers = { 'User-Agent': 'MironHub' };
+    if (got > 0) headers.Range = 'bytes=' + got + '-';
+    let r;
+    try { r = await net.fetch(url, { headers }); } catch (e) { if (++tries > 6 || job.cancel || job.pause) throw job.pause ? new Error('paused') : e; await new Promise(res => setTimeout(res, 1500 * tries)); continue; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (got > 0 && r.status !== 206) got = 0; // сервер не умеет докачку — начинаем заново
+    const total = size || (Number(r.headers.get('content-length')) || 0) + got;
+    const f = fs.createWriteStream(tmp, { flags: got > 0 ? 'a' : 'w' });
+    const reader = r.body.getReader();
+    let ok = false;
+    try {
+      while (true) {
+        if (job.cancel) { reader.cancel().catch(() => {}); f.destroy(); await fsp.rm(tmp, { force: true }); throw new Error('cancel'); }
+        if (job.pause) { reader.cancel().catch(() => {}); await new Promise(res => f.end(res)); throw new Error('paused'); }
+        const { done, value } = await reader.read();
+        if (done) { ok = true; break; }
+        got += value.length;
+        if (!f.write(Buffer.from(value))) await new Promise(res => f.once('drain', res));
+        const lim = Number(state.settings.speedLimit) || 0; // МБ/с
+        if (lim > 0) { const need = (got - base) / (lim * 1048576) * 1000 - (Date.now() - t0); if (need > 5) await new Promise(r => setTimeout(r, Math.min(need, 2000))); }
+        const now = Date.now();
+        if (now - last > 120) { last = now; progress(id, { ...job, phase: 'dl', got, total, speed: (got - base) / Math.max(1, (now - t0) / 1000) }); }
+      }
+    } catch (e) {
+      if (/cancel|paused/.test(e.message)) throw e;
+      await new Promise(res => f.end(res));
+      if (++tries > 6) throw e;
+      await new Promise(res => setTimeout(res, 1500 * tries));
+      continue; // обрыв сети — докачиваем с того же места
+    }
+    await new Promise((res, rej) => f.end(err => err ? rej(err) : res()));
+    if (ok) break;
   }
-  await new Promise((res, rej) => f.end(err => err ? rej(err) : res()));
   await fsp.rename(tmp, dest);
 }
 
@@ -191,7 +212,10 @@ async function doInstall(id) {
   const info = await projectInfo(id);
   const a = info.asset;
   if (!a) throw new Error('no-build');
+  const free = await L3.disk(libDir());
+  if (free && a.size && free.free < a.size * 2.2) throw new Error('nospace:' + Math.ceil(a.size * 2.2 / 1048576));
   progress(id, { phase: 'dl', got: 0, total: a.size });
+  let okDl = false;
   try {
     const base = path.join(libDir(), id);
     const dir = path.join(base, a.tag.replace(/[^\w.-]/g, '_'));
@@ -226,7 +250,9 @@ async function doInstall(id) {
     if (a.kind !== 'setup' && a.kind !== 'dmg') state.installed[id].manifest = await manifest(dir).catch(() => null);
     saveState();
     makeTray();
+    okDl = true;
   } finally {
+    state.dlHist = [{ id, tag: a.tag, size: a.size, at: Date.now(), ok: okDl }, ...(state.dlHist || [])].slice(0, 60); saveState();
     busy.delete(id);
     send('progress', { id, done: true });
   }
@@ -303,7 +329,12 @@ function launch(id) {
   if (!fs.existsSync(it.exec)) throw new Error('missing');
   let ch;
   if (OS === 'mac' && /\.app$/i.test(it.exec)) ch = spawn('open', ['-W', '-a', it.exec], { detached: true });
-  else ch = spawn(it.exec, [], { cwd: path.dirname(it.exec), detached: true, stdio: 'ignore' });
+  else if (OS === 'win' && it.admin) {
+    const q = s => "'" + String(s).replace(/'/g, "''") + "'";
+    ch = spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process -FilePath ${q(it.exec)} -WorkingDirectory ${q(path.dirname(it.exec))} -Verb RunAs -Wait` + (it.args ? ` -ArgumentList ${q(it.args)}` : '')], { windowsHide: true });
+  }
+  else ch = spawn(it.exec, it.args ? (it.args.match(/"[^"]*"|\S+/g) || []).map(a => a.replace(/^"|"$/g, '')) : [], { cwd: path.dirname(it.exec), detached: true, stdio: 'ignore' });
+  L3.day(id, 0);
   const t0 = Date.now();
   running.set(id, ch);
   sessions.set(id, t0);
@@ -312,7 +343,7 @@ function launch(id) {
   ch.on('error', () => { running.delete(id); sessions.delete(id); hotkeys(); send('running', { id, on: false }); });
   ch.on('exit', () => {
     running.delete(id); sessions.delete(id); hotkeys(); if (!running.size) hideOverlay();
-    if (state.installed[id]) { state.installed[id].play = (state.installed[id].play || 0) + (Date.now() - t0); state.installed[id].last = Date.now(); saveState(); }
+    if (state.installed[id]) { state.installed[id].play = (state.installed[id].play || 0) + (Date.now() - t0); state.installed[id].last = Date.now(); L3.day(id, Date.now() - t0); saveState(); }
     send('running', { id, on: false });
   });
   state.installed[id].last = Date.now(); saveState();
@@ -359,6 +390,32 @@ ipcMain.handle('saves', async (_, op, id, buf) => {
 });
 ipcMain.handle('sysinfo', () => ({ os: OS, arch: ARCH, version: app.getVersion(), electron: process.versions.electron, osv: require('os').release(), mem: Math.round(require('os').totalmem() / 1073741824) + ' GB', cpu: (require('os').cpus()[0] || {}).model }));
 ipcMain.handle('cancel', (_, id) => { const j = busy.get(id); if (j) j.cancel = true; });
+const L3 = require('./lib3.js')({ st: () => state, save: saveState, OS, shell, net, libDir, send });
+ipcMain.handle('lib3', async (_, op, a, b) => {
+  try {
+    if (op === 'list') return await L3.list(a);
+    if (op === 'launch') { const ok = await L3.launchStore(a); return ok ? { ok: 1 } : { err: 'missing' }; }
+    if (op === 'disk') return await L3.disk(a);
+    if (op === 'size') { const it = state.installed[a]; return it && it.dir ? await L3.dirSize(it.dir) : 0; }
+    if (op === 'shortcut') { const it = state.installed[a]; return it && it.exec ? await L3.shortcut(a, b, it.exec) : false; }
+    if (op === 'move') { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; await L3.move(a, r.filePaths[0]); return true; }
+    if (op === 'opts') { const it = state.installed[a]; if (!it) return null; if (b && 'args' in b) it.args = String(b.args || '').slice(0, 300); if (b && 'admin' in b) it.admin = !!b.admin; saveState(); return { args: it.args || '', admin: !!it.admin }; }
+    if (op === 'stats') return { daily: state.daily || {}, launches: state.launches || {}, installed: Object.fromEntries(Object.entries(state.installed).map(([k, v]) => [k, { play: v.play || 0, last: v.last || 0 }])) };
+    if (op === 'hist') return state.dlHist || [];
+    if (op === 'pause') { const j = busy.get(a); if (j) j.pause = true; return true; }
+    if (op === 'cover') return await L3.cover(a);
+  } catch (e) { return { err: String(e.message || e) }; }
+  return null;
+});
+// фоновые обновления: сразу или ночью (с 2 до 6)
+setInterval(async () => {
+  const m = state.settings.autoUpd; if (!m || m === 'off') return;
+  const h = new Date().getHours(); if (m === 'night' && (h < 2 || h >= 6)) return;
+  for (const p of PROJECTS) {
+    const it = state.installed[p.id]; if (!it || running.has(p.id) || busy.has(p.id) || it.kind === 'setup') continue;
+    try { const d = await projectInfo(p.id); if (d.asset && d.asset.tag !== it.tag) { await install(p.id); send('autoUpd', { id: p.id, tag: d.asset.tag }); } } catch {}
+  }
+}, 20 * 60e3);
 ipcMain.handle('launch', (_, id) => { try { launch(id); return { ok: 1 }; } catch (e) { return { err: String(e.message || e) }; } });
 ipcMain.handle('locate', async (_, id) => {
   const r = await dialog.showOpenDialog(win, { title: P(id).name, properties: ['openFile'], filters: OS === 'win' ? [{ name: 'exe', extensions: ['exe'] }] : [] });

@@ -393,6 +393,7 @@
     s.append(item(t('lib'), `<span class="path">${escHTML(B.lib || '')}</span>`, ch));
     LCH.settings(s, item, seg, setS, el, B);
     L31.settings(s, item, seg, setS, B);
+    if (!WEB() || navigator.mediaDevices) C33.settings(s, item, seg);
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
     s.append(item(t('hide'), t('hideS'), sw));
     const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
@@ -537,7 +538,7 @@
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
     const ctx3 = { el, L, t, info, prog, PROJECTS, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur };
-    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML }));
+    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3);
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();

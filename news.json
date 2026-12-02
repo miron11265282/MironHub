@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 3.3: общение",
+   "titleEn": "Hub 3.3: chat and voice",
+   "text": "Статусы: в сети, отошёл, не беспокоить, невидимка, и тихие часы ночью. Видно, когда друг печатает и прочитал ли он сообщение. На сообщение можно ответить, изменить его, удалить, переслать, закрепить или скопировать, а стрелка вверх правит последнее. Голосовые сообщения до двух минут, файлы до 10 МБ, превью ссылок и роликов YouTube, поиск по чату. В группах появились каналы, опросы и приглашение по ссылке. В настройках можно выбрать микрофон, наушники и камеру, включить шумоподавление, проверить микрофон, включить режим рации и указать свой TURN-сервер. В голосовом канале видно, кто говорит, а громкость каждого меняется колесом мыши. Чат можно сделать без звука, а внизу списка друзей Hub подсказывает, кто ещё играет в твою игру.",
+   "textEn": "Statuses: online, away, do not disturb, invisible, plus quiet hours at night. You can see when a friend is typing and whether they read your message. Messages can be replied to, edited, deleted, forwarded, pinned or copied, and the Up arrow edits your last one. Voice messages up to two minutes, files up to 10 MB, link and YouTube previews, chat search. Groups get channels, polls and invite links. Settings let you pick the microphone, headphones and camera, turn on noise suppression, test the mic, use push to talk and set your own TURN server. Voice channels show who is speaking, and each person's volume changes with the mouse wheel. Chats can be muted, and the friends list suggests players of your game."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 3.2: профиль игрока",
    "titleEn": "Hub 3.2: player profile",
    "text": "Живой фон профиля из ролика игры. Скриншоты и клипы прямо в профиле. Отзывы со звёздами на странице каждой игры. У достижений видно, у скольких игроков они есть, а для скрытых можно купить подсказку за монеты. Значки мастерства по часам в игре, основателя и событий, серия входов. Можно сравнить достижения с другом, сделать картинку-карточку игрока и посмотреть итоги года. Престиж после 50 уровня, строка «Слушает» с радио, лидеры по монетам и карточкам, ссылка на профиль для браузера.",

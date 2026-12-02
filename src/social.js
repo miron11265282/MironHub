@@ -37,11 +37,12 @@
   // ---------- содержимое сообщения ----------
   function fill(p, m) {
     const x = X(), body = m.body || '';
+    if (window.C33 && C33.fill(p, m)) return;
     let r = /^sticker:([a-z]+)$/.exec(body);
     if (r && STK[r[1]]) { p.innerHTML = `<span class="stk">${STK[r[1]]}</span>`; p.parentNode.classList.add('stkm'); return; }
     r = /^img:(https:\/\/\S+)$/.exec(body);
     if (r && r[1].startsWith(x.SB_URL + '/storage/v1/object/public/hub-chat/')) { const i = document.createElement('img'); i.className = 'cimg'; i.src = r[1]; i.alt = ''; i.loading = 'lazy'; i.onclick = () => hub.open(r[1]); p.innerHTML = ''; p.append(i); p.parentNode.classList.add('imgm'); return; }
-    p.textContent = body;
+    if (window.C33) C33.text(p, body); else p.textContent = body;
   }
 
   // ---------- реакции ----------
@@ -128,6 +129,7 @@
     add(t2('Открыть профиль', 'Open profile'), () => C.go({ v: 'u', id }));
     if (blocks.has(id)) add(t2('Разблокировать', 'Unblock'), async () => { await x.sb.from('hub_blocks').delete().match({ a: x.me.id, b: id }); blocks.delete(id); C.toast(t2('Разблокирован', 'Unblocked')); C.refresh(); });
     else add(t2('Заблокировать', 'Block'), async () => { if (!confirm(t2('Заблокировать? Его сообщения перестанут приходить.', 'Block? Their messages will stop coming.'))) return; const r = await x.sb.from('hub_blocks').insert({ b: id }); if (r.error) { C.toast(sqlErr(r.error) ? SQL3() : r.error.message); return; } blocks.add(id); C.toast(t2('Заблокирован', 'Blocked')); C.refresh(); }, 'danger');
+    if (window.C33) add(C33.muted(id) ? t2('Включить звук чата', 'Unmute chat') : t2('Без звука', 'Mute chat'), () => C33.toggleMute(id));
     add(t2('Пожаловаться', 'Report'), () => report(id), 'danger');
     btn.after(menu); setTimeout(() => document.addEventListener('click', function f(e) { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', f); } }), 0);
   }
@@ -157,7 +159,7 @@
   function groupSection(left, cur) {
     const x = X();
     const cap = C.el('div', 'cap capr', `<span>${t2('Группы', 'Groups')}</span>`);
-    const nb = C.el('button', 'mini', ICON('plus')); nb.title = t2('Новая группа', 'New group'); nb.onclick = newGroup; cap.append(nb);
+    const nb = C.el('button', 'mini', ICON('plus')); nb.title = t2('Новая группа', 'New group'); nb.onclick = newGroup; if (window.C33) cap.append(C33.joinBtn()); cap.append(nb);
     left.append(cap);
     if (groups === null) { left.append(C.el('p', 'fine', SQL3())); return; }
     if (!groups.length) left.append(C.el('p', 'fine', t2('Собери друзей в общий чат с голосовым каналом.', 'Gather friends in a shared chat with a voice channel.')));
@@ -191,7 +193,8 @@
   async function drawGroup(box, gid) {
     const x = X(), g = (groups || []).find(z => z.id === gid);
     if (!g) { box.innerHTML = `<div class="cempty">${t2('Группа не найдена', 'Group not found')}</div>`; return; }
-    if (!gmsgs[gid]) { const r = await x.sb.from('hub_group_messages').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(100); gmsgs[gid] = (r.data || []).reverse(); }
+    if (!gmsgs[gid]) { const r = await x.sb.from('hub_group_messages').select('*').eq('group_id', gid).order('created_at', { ascending: false }).limit(200); gmsgs[gid] = (r.data || []).reverse(); }
+    if (window.C33) C33.groupTyping(gid);
     const names = (g.members || []).map(i => (x.profiles[i] || {}).nick).filter(Boolean).join(', ');
     box.innerHTML = `<div class="chead"><span class="ava gava" style="--av:#3d4b5c">${E(g.name[0].toUpperCase())}</span><span><b>${E(g.name)}</b><small>${E(names)}</small></span></div><div class="vcbar"></div><div class="cmsgs"></div><div class="cin2"></div>`;
     const head = box.querySelector('.chead');
@@ -206,10 +209,12 @@
       if (vc && vc.gid === gid) leaveVoice();
       x.setChat(null); await loadGroups(); C.refresh();
     };
-    head.append(vb); if (g.owner === x.me.id) head.append(ab); head.append(lv);
+    head.append(vb); if (g.owner === x.me.id) head.append(ab); if (window.C33 && g.owner === x.me.id) head.append(C33.inviteBtn(g)); head.append(lv);
+    if (window.C33) vb.before(C33.searchBtn(head, () => box.querySelector('.cmsgs')));
+    const chan = window.C33 ? C33.channelBar(box, g, () => drawGroup(box, gid)) : 'general';
     drawVcBar(box.querySelector('.vcbar'), gid);
     const ms = box.querySelector('.cmsgs');
-    const list = gmsgs[gid].filter(m => !blocks.has(m.from_id));
+    const list = gmsgs[gid].filter(m => !blocks.has(m.from_id) && (!window.C33 || C33.chanOf(m) === chan));
     let lastDay = '', lastFrom = '';
     list.forEach(m => {
       const d = new Date(m.created_at), day = d.toLocaleDateString(C.L() ? 'en-GB' : 'ru-RU');
@@ -221,13 +226,15 @@
       b.dataset.mid = m.id; fill(b.querySelector('p'), m); ms.append(b);
     });
     if (!list.length) ms.append(C.el('div', 'cempty', t2('Сообщений пока нет.', 'No messages yet.')));
+    const o33 = { kind: 'grp', gid, list: gmsgs[gid], owner: g.owner === x.me.id, reload: () => drawGroup(box, gid) };
+    if (window.C33) C33.decorate(ms, o33);
     ms.scrollTop = ms.scrollHeight;
     reacts('grp', list, ms).then(() => { ms.scrollTop = ms.scrollHeight; });
-    const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = t2('Сообщение в группу…', 'Message the group…'); inp.maxLength = 2000;
+    const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = chan !== 'general' ? '# ' + chan : t2('Сообщение в группу…', 'Message the group…'); inp.maxLength = 2000;
     const send = C.el('button', 'btn main sq', ICON('send'));
     const go = async body => {
       body = (body || '').trim(); if (!body) return;
-      const r = await x.sb.from('hub_group_messages').insert({ group_id: gid, body }).select().single();
+      const r = await x.sb.from('hub_group_messages').insert({ group_id: gid, body, ...(chan !== 'general' ? { channel: chan } : {}), ...(window.C33 ? C33.takeReply('grp') : {}) }).select().single();
       if (r.error) { sfx.err(); C.toast(r.error.message); return; }
       if (!gmsgs[gid].some(z => z.id === r.data.id)) gmsgs[gid].push(r.data);
       x.countSent(); drawGroup(box, gid).then(() => { const n = box.querySelector('textarea'); n && n.focus(); });
@@ -235,6 +242,7 @@
     send.onclick = () => { const v = inp.value; inp.value = ''; go(v); };
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send.click(); } };
     const bar = box.querySelector('.cin2'); bar.append(inp, send); composer(bar, go);
+    if (window.C33) C33.composer(bar, go, o33);
   }
   function addMember(g, btn) {
     const x = X(), menu = C.el('div', 'invmenu');
@@ -250,9 +258,10 @@
     const x = X();
     if (vc) leaveVoice();
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    try { stream = await (window.C33 ? C33.mic() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); }
     catch { C.toast(t2('Нет доступа к микрофону', 'No microphone access')); return; }
-    vc = { gid, stream, peers: {}, members: {}, muted: false };
+    vc = { gid, stream, peers: {}, members: {}, muted: false, spk: {} };
+    if (window.C33) { vc.offMeter = C33.meter(stream, v => speak(x.me.id, v)); vc.offPtt = C33.ptt(stream, on => { vc && (vc.ptt = on); redrawVc(); }); }
     const ch = x.sb.channel('hub-vc-' + gid, { config: { presence: { key: x.me.id }, broadcast: { self: false } } });
     vc.ch = ch;
     ch.on('presence', { event: 'sync' }, () => {
@@ -268,12 +277,12 @@
     x.unlock('voice1'); sfx.done(); redrawVc();
   }
   function peer(id) {
-    const x = X(), pc = new RTCPeerConnection(ICE);
+    const x = X(), pc = new RTCPeerConnection(window.C33 ? C33.ice() : ICE);
     const a = new Audio(); a.autoplay = true;
     vc.peers[id] = { pc, a, ice: [] };
     vc.stream.getTracks().forEach(t => pc.addTrack(t, vc.stream));
     pc.onicecandidate = e => { if (e.candidate) sig(id, { kind: 'ice', c: e.candidate }); };
-    pc.ontrack = e => { a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+    pc.ontrack = e => { a.srcObject = e.streams[0]; if (window.C33) { C33.sink(a); a.volume = C33.vol(id); vc.peers[id] && (vc.peers[id].offMeter = C33.meter(e.streams[0], v => speak(id, v))); } a.play().catch(() => {}); };
     pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id); redrawVc(); };
     return vc.peers[id];
   }
@@ -286,10 +295,11 @@
     if (m.kind === 'answer') { await p.pc.setRemoteDescription(m.sdp); for (const c of p.ice) p.pc.addIceCandidate(c).catch(() => {}); }
     if (m.kind === 'ice') { if (p.pc.remoteDescription) p.pc.addIceCandidate(m.c).catch(() => {}); else p.ice.push(m.c); }
   }
-  function dropPeer(id) { const p = vc && vc.peers[id]; if (!p) return; try { p.pc.close(); } catch {} p.a.srcObject = null; delete vc.peers[id]; }
+  function dropPeer(id) { const p = vc && vc.peers[id]; if (!p) return; p.offMeter && p.offMeter(); try { p.pc.close(); } catch {} p.a.srcObject = null; delete vc.peers[id]; }
   function leaveVoice() {
     if (!vc) return;
     Object.keys(vc.peers).forEach(dropPeer);
+    vc.offMeter && vc.offMeter(); vc.offPtt && vc.offPtt();
     try { vc.stream.getTracks().forEach(t => t.stop()); } catch {}
     try { X().sb.removeChannel(vc.ch); } catch {}
     vc = null; sfx.toggle(); redrawVc(); if (C.cur().v === 'friends') C.refresh();
@@ -301,11 +311,15 @@
     el.hidden = false;
     const x = X();
     el.append(C.el('span', 'vcl', `${ICON('mic')}${t2('Голосовой канал', 'Voice channel')}`));
-    Object.entries(vc.members).forEach(([id, m]) => { const p = x.profiles[id] || { nick: m.nick || '…' }; const pr = vc.peers[id]; const st = id === x.me.id ? '' : pr && pr.pc.connectionState === 'connected' ? ' ok' : ' wait'; el.append(C.el('span', 'vcm' + st + (m.muted ? ' muted' : ''), `${x.avatarHTML(p)}${E(p.nick || m.nick)}`)); });
+    Object.entries(vc.members).forEach(([id, m]) => { const p = x.profiles[id] || { nick: m.nick || '…' }; const pr = vc.peers[id]; const st = id === x.me.id ? '' : pr && pr.pc.connectionState === 'connected' ? ' ok' : ' wait'; const it = C.el('span', 'vcm' + st + (m.muted ? ' muted' : ''), `${x.avatarHTML(p)}${E(p.nick || m.nick)}`); it.dataset.uid = id;
+      if (window.C33 && id !== x.me.id) { it.title = t2('Громкость: колесо мыши', 'Volume: mouse wheel'); it.onwheel = e => { e.preventDefault(); const v = Math.max(0, Math.min(1, C33.vol(id) + (e.deltaY < 0 ? .1 : -.1))); C33.setVol(id, Math.round(v * 10) / 10); if (pr) pr.a.volume = v; C.toast((p.nick || m.nick) + ': ' + Math.round(v * 100) + '%'); }; }
+      el.append(it); });
+    if (vc.ptt === false) el.append(C.el('small', 'ptt33', t2('рация: держи ', 'push to talk: hold ') + ((JSON.parse(localStorage.getItem('hubChat33') || '{}').pttKey || 'KeyV').replace(/^Key|^Digit/, ''))));
     const mu = C.el('button', 'btn sq' + (vc.muted ? '' : ''), ICON('mic')); mu.title = vc.muted ? t2('Включить микрофон', 'Unmute') : t2('Выключить микрофон', 'Mute'); if (vc.muted) mu.classList.add('off'); mu.onclick = toggleMute;
     const lv = C.el('button', 'btn sq danger', ICON('close')); lv.title = t2('Выйти', 'Leave'); lv.onclick = leaveVoice;
     el.append(C.el('i', 'grow'), mu, lv);
   }
+  function speak(id, v) { if (!vc) return; const on = v > .08 && !(id === X().me.id && (vc.muted || vc.ptt === false)); if (!!vc.spk[id] === on) return; vc.spk[id] = on; const e = document.querySelector(`#chat .vcm[data-uid="${id}"]`); e && e.classList.toggle('spk', on); }
   function redrawVc() { const el = document.querySelector('#chat .vcbar'); const x = X(); if (el && x.getChat() && String(x.getChat()).startsWith('g:')) drawVcBar(el, +String(x.getChat()).slice(2)); }
 
   // ---------- все игроки ----------
@@ -358,15 +372,20 @@
         const open = x.getChat() === 'g:' + m.group_id && C.cur().v === 'friends';
         if (open) { const box = document.getElementById('chat'); box && drawGroup(box, m.group_id); }
         else { gunread[m.group_id] = (gunread[m.group_id] || 0) + 1; C.rail(); }
+        if (window.C33 && C33.quiet('g:' + m.group_id)) return;
         sfx.msg();
         const g = (groups || []).find(z => z.id === m.group_id), p = x.profiles[m.from_id];
         if (!open) { C.toast(`${g ? g.name : ''} · ${p ? p.nick : '…'}: ${m.body.startsWith('sticker:') ? t2('стикер', 'sticker') : m.body.startsWith('img:') ? t2('картинка', 'image') : m.body.slice(0, 80)}`); hub.notify(g ? g.name : 'Miron Hub', (p ? p.nick + ': ' : '') + m.body.slice(0, 120)); }
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hub_group_messages' }, ({ new: m }) => { const l = gmsgs[m.group_id], z = l && l.find(q => q.id === m.id); if (z) { Object.assign(z, m); redrawGroup(m.group_id); } })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'hub_group_messages' }, ({ old: m }) => { for (const k in gmsgs) { const i = gmsgs[k].findIndex(q => q.id === m.id); if (i >= 0) { gmsgs[k].splice(i, 1); redrawGroup(+k); } } })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hub_groups' }, ({ new: g }) => { const z = (groups || []).find(q => q.id === g.id); if (z) { Object.assign(z, g); redrawGroup(g.id); } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'hub_group_members' }, () => loadGroups().then(() => { if (C.cur().v === 'friends') C.refresh(); }))
       .subscribe();
   }
+  function redrawGroup(gid) { const x = X(); if (x.getChat() === 'g:' + gid && C.cur().v === 'friends' && !document.querySelector('#chat textarea:focus,#chat .srch33')) { const box = document.getElementById('chat'); box && drawGroup(box, gid); } }
   function stop() { const x = X(); if (gch) try { x.sb.removeChannel(gch); } catch {} gch = null; leaveVoice(); groups = []; gmsgs = {}; gunread = {}; blocks = new Set(); }
   const unread = () => Object.values(gunread).reduce((a, b) => a + b, 0);
 
-  window.SOC = { init(ctx) { C = ctx; }, fill, reacts, composer, userMenu, groupSection, drawGroup, players, presence, start, stop, unread, isBlocked: id => blocks.has(id), STK };
+  window.SOC = { init(ctx) { C = ctx; }, _g: () => ({ groups, gmsgs }), reloadGroups: () => loadGroups(), fill, reacts, composer, userMenu, groupSection, drawGroup, players, presence, start, stop, unread, isBlocked: id => blocks.has(id), STK };
 })();

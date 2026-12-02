@@ -76,6 +76,12 @@
     ['ev_hub3', 'flag', 'Запуск Hub 3', 'Hub 3 launch', 'Зайди в Hub 3 в первые недели', 'Open Hub 3 in its first weeks', 20],
     ['ev_winter', 'flag', 'Зима 2026–27', 'Winter 2026–27', 'Зайди в Hub зимой', 'Open Hub in winter', 10],
     ['ev_bday', 'flag', 'День рождения Hub', "Hub's birthday", 'Зайди в Hub в первую неделю декабря', 'Open Hub in the first week of December', 20, 1],
+    ['voice_msg', 'mic', 'Голос в чате', 'Voice in chat', 'Отправь голосовое сообщение', 'Send a voice message', 10],
+    ['file1', 'cloud', 'Посылка', 'Parcel', 'Отправь файл другу', 'Send a file to a friend', 10],
+    ['poll1', 'trophy', 'Демократия', 'Democracy', 'Создай опрос в группе', 'Create a poll in a group', 10],
+    ['poll_vote', 'check', 'Голос учтён', 'Vote counted', 'Проголосуй в опросе', 'Vote in a poll', 5],
+    ['channel1', 'plus', 'Свой сервер', 'Own server', 'Добавь канал в группу', 'Add a channel to a group', 15],
+    ['group_join', 'globe', 'По приглашению', 'By invite', 'Вступи в группу по ссылке', 'Join a group by link', 10],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
@@ -185,11 +191,17 @@
     const rows = C.PROJECTS.filter(p => C.info[p.id] && C.info[p.id].installed && C.info[p.id].installed.play).map(p => ({ user_id: me.id, game: p.id, minutes: Math.round(C.info[p.id].installed.play / 60000) }));
     if (rows.length) sb.from('hub_playtime').upsert(rows).then(() => {}, () => {});
   }
+  function msgChanged(m) { const z = chatMsgs.find(q => q.id === m.id); if (z) { Object.assign(z, m); if (C.cur().v === 'friends' && !document.querySelector('#chat .srch33:focus,#chat textarea:focus')) drawChat(); } }
+  function trackMe() {
+    if (!presence || !prof) return;
+    const st = window.C33 ? C33.status() : 'on';
+    if (st === 'inv') presence.untrack(); else presence.track({ nick: prof.nick, playing: prof.playing || null, st });
+  }
   function setPlaying(name) {
     if (!me || !prof) return;
     prof.playing = name;
     sb.from('hub_profiles').update({ playing: name, last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
-    if (presence) presence.track({ nick: prof.nick, playing: name || null });
+    trackMe();
     if (!name) syncPlay();
   }
 
@@ -211,13 +223,14 @@
       for (const k in st) online[k] = st[k][0] || {};
       if (window.SOC) SOC.presence(prev, online);
       if (C.cur().v === 'friends') C.refresh(); C.rail();
-    }).subscribe(s => { if (s === 'SUBSCRIBED') presence.track({ nick: prof.nick, playing: prof.playing || null }); });
+    }).subscribe(s => { if (s === 'SUBSCRIBED') trackMe(); });
 
     myCh = sb.channel('hub-me-' + me.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'hub_messages', filter: 'to_id=eq.' + me.id }, async ({ new: m }) => {
         if (window.SOC && SOC.isBlocked(m.from_id)) return;
         if (chatWith === m.from_id && C.cur().v === 'friends') { chatMsgs.push(m); sb.from('hub_messages').update({ read: true }).eq('id', m.id).then(() => {}); drawChat(); }
         else { unread[m.from_id] = (unread[m.from_id] || 0) + 1; C.rail(); }
+        if (window.C33 && C33.quiet(m.from_id)) return;
         sfx.msg();
         hub.ovData && hub.ovData({ ...ovData(), msg: { from: m.from_id, body: m.body } });
         const p = profiles[m.from_id];
@@ -227,6 +240,10 @@
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'hub_friends' }, async () => { await loadFriends(); C.rail(); if (C.cur().v === 'friends') C.refresh(); })
       .on('broadcast', { event: 'call' }, ({ payload }) => onCallSignal(payload))
+      .on('broadcast', { event: 'typing' }, ({ payload }) => window.C33 && C33.onTyping(payload))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hub_messages', filter: 'from_id=eq.' + me.id }, ({ new: m }) => msgChanged(m))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hub_messages', filter: 'to_id=eq.' + me.id }, ({ new: m }) => msgChanged(m))
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'hub_messages' }, ({ old: m }) => { const i = chatMsgs.findIndex(z => z.id === m.id); if (i >= 0) { chatMsgs.splice(i, 1); if (C.cur().v === 'friends') drawChat(); } })
       .subscribe();
   }
 
@@ -241,7 +258,7 @@
   async function startCall(to, video) {
     if (call) return;
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    try { stream = await (window.C33 ? C33.mic() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); }
     catch { C.toast(t2('Нет доступа к микрофону', 'No microphone access')); return; }
     call = { id: Math.random().toString(36).slice(2), peer: to, stream, out: true, st: 'ring', t0: 0, ice: [] };
     makePC();
@@ -255,12 +272,12 @@
     call.timeout = setTimeout(() => { if (call && call.st === 'ring') hang(true); }, 40000);
   }
   function makePC() {
-    const pc = new RTCPeerConnection(ICE);
+    const pc = new RTCPeerConnection(window.C33 ? C33.ice() : ICE);
     call.pc = pc;
     pc.onicecandidate = e => { if (e.candidate) sendSig(call.peer, { kind: 'ice', cid: call.id, c: e.candidate }); };
     pc.ontrack = e => {
       if (e.track.kind === 'video') { e.track.onunmute = () => { call && (call.rv = true); drawCall(); }; e.track.onmute = () => { call && (call.rv = false); drawCall(); }; return; }
-      const a = document.getElementById('callAudio'); if (a) { a.srcObject = new MediaStream([e.track]); a.play().catch(() => {}); }
+      const a = document.getElementById('callAudio'); if (a) { window.C33 && C33.sink(a); a.srcObject = new MediaStream([e.track]); a.play().catch(() => {}); }
     };
     pc.onconnectionstatechange = () => {
       if (!call) return;
@@ -285,7 +302,7 @@
   async function accept() {
     if (!call || call.st !== 'incoming') return;
     clearTimeout(call.timeout); stopRing();
-    try { call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    try { call.stream = await (window.C33 ? C33.mic() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); }
     catch { C.toast(t2('Нет доступа к микрофону', 'No microphone access')); decline(); return; }
     makePC();
     call.stream.getTracks().forEach(tr => call.pc.addTrack(tr, call.stream));
@@ -312,7 +329,7 @@
   async function camOn() {
     if (!call || !call.vs) return;
     if (call.cam) { call.cam.getTracks().forEach(t => t.stop()); call.cam = null; await call.vs.replaceTrack(call.scr ? call.scr.getVideoTracks()[0] : null); drawCall(); return; }
-    try { call.cam = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }); }
+    try { call.cam = await navigator.mediaDevices.getUserMedia({ video: window.C33 ? C33.cam() : { width: 1280, height: 720 } }); }
     catch { C.toast(t2('Нет доступа к камере', 'No camera access')); return; }
     if (call.scr) { call.scr.getTracks().forEach(t => t.stop()); call.scr = null; }
     await call.vs.replaceTrack(call.cam.getVideoTracks()[0]); unlock('video1'); drawCall();
@@ -518,9 +535,9 @@
       const p = profiles[f.id] || { nick: '…' };
       const on = online[f.id];
       const r = C.el('div', 'fr' + (chatWith === f.id ? ' on' : ''));
-      const st = on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
+      const st = window.C33 ? C33.stText(on) : on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
       const blk = window.SOC && SOC.isBlocked(f.id);
-      r.innerHTML = `${avatarHTML(p)}<i class="dot ${on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(blk ? t2('заблокирован', 'blocked') : st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
+      r.innerHTML = `${avatarHTML(p)}<i class="dot ${window.C33 ? C33.dotCls(on) : on ? (on.playing ? 'play' : 'on') : ''}"></i><span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(blk ? t2('заблокирован', 'blocked') : st)}</small></span>${unread[f.id] ? `<em>${unread[f.id]}</em>` : ''}`;
       r.onclick = () => openChat(f.id);
       r.querySelector('.ava').onclick = e => { e.stopPropagation(); C.go({ v: 'u', id: f.id }); };
       return r;
@@ -537,12 +554,14 @@
     sec(t2('Друзья', 'Friends'), acc, row);
     sec(t2('Ждут ответа', 'Pending'), friends.filter(f => f.outgoing), f => { const p = profiles[f.id] || { nick: '…' }; return C.el('div', 'fr dim', `${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${t2('заявка отправлена', 'request sent')}</small></span>`); });
     if (window.SOC) SOC.groupSection(left, chatWith);
+    if (window.C33) C33.recs(left).catch(() => {});
     if (!friends.length) left.append(C.el('p', 'fine', t2('Пока пусто. Найди друга по нику: он есть у каждого в профиле.', 'Empty for now. Find a friend by nickname, it is on their profile.')));
     const right = C.el('div', 'chat');
     right.id = 'chat';
     wrap.append(left, right);
     w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Друзья', 'Friends')}</h2><span class="mynick">${t2('Твой ник', 'Your nick')}: <b>${C.escHTML(prof.nick)}</b></span><a data-players>${t2('Все игроки', 'All players')}</a>`), wrap);
     w.querySelector('[data-players]').onclick = () => C.go({ v: 'players' });
+    if (window.C33) w.querySelector('.h-sec .mynick').before(C33.statusBtn());
     setTimeout(drawChat, 0);
     return w;
   }
@@ -560,7 +579,7 @@
     if (String(chatWith).startsWith('g:')) { SOC.drawGroup(box, +String(chatWith).slice(2)); return; }
     const p = profiles[chatWith] || { nick: '…' };
     const on = online[chatWith];
-    box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
+    box.innerHTML = `<div class="chead">${avatarHTML(p)}<span><b>${C.escHTML(p.nick)}</b><small>${C.escHTML(window.C33 ? C33.stText(on) : on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline'))}</small></span></div><div class="cmsgs"></div><div class="cin2"></div>`;
     const callB = C.el('button', 'btn sq', ICON('phone')); callB.title = t2('Позвонить', 'Call'); callB.onclick = () => startCall(chatWith);
     const invB = C.el('button', 'btn sq', ICON('pad')); invB.title = t2('Позвать в игру', 'Invite to a game');
     invB.onclick = () => {
@@ -573,6 +592,7 @@
     const vidB = C.el('button', 'btn sq', ICON('camera')); vidB.title = t2('Видеозвонок', 'Video call'); vidB.onclick = () => startCall(chatWith, true);
     const menuB = C.el('button', 'btn sq ghost', ICON('flag')); menuB.title = t2('Ещё', 'More'); menuB.onclick = e => { e.stopPropagation(); SOC.userMenu(menuB, chatWith); };
     box.querySelector('.chead').append(invB, callB, vidB, menuB, del);
+    if (window.C33) invB.before(C33.searchBtn(box.querySelector('.chead'), () => box.querySelector('.cmsgs')));
     const hb = box.querySelector('.chead b'); hb.style.cursor = 'pointer'; hb.title = t2('Открыть профиль', 'Open profile'); hb.onclick = () => C.go({ v: 'u', id: chatWith });
     const ms = box.querySelector('.cmsgs');
     let lastDay = '';
@@ -591,6 +611,7 @@
       ms.append(b);
     });
     if (!chatMsgs.length) ms.append(C.el('div', 'cempty', t2('Сообщений пока нет.', 'No messages yet.')));
+    if (window.C33) C33.decorate(ms, { kind: 'dm', peer: chatWith, list: chatMsgs, reload: () => drawChat() });
     ms.scrollTop = ms.scrollHeight;
     SOC.reacts('dm', shown, ms).then(() => { ms.scrollTop = ms.scrollHeight; });
     const inp = C.el('textarea'); inp.rows = 1; inp.placeholder = t2('Сообщение…', 'Message…'); inp.maxLength = 2000;
@@ -599,7 +620,7 @@
       const typed = typeof raw !== 'string';
       const body = (typed ? inp.value : raw).trim(); if (!body) return;
       if (typed) inp.value = '';
-      const r = await sb.from('hub_messages').insert({ to_id: chatWith, body }).select().single();
+      const r = await sb.from('hub_messages').insert({ to_id: chatWith, body, ...(window.C33 ? C33.takeReply('dm') : {}) }).select().single();
       if (r.error) { sfx.err(); C.toast(r.error.message); if (typed) inp.value = body; return; }
       chatMsgs.push(r.data); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); window.ECO && ECO.ev('msg');
       unlock('chat1'); if (stats.sent >= 100) unlock('chat100');
@@ -609,6 +630,7 @@
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } };
     box.querySelector('.cin2').append(inp, send);
     SOC.composer(box.querySelector('.cin2'), b => doSend(b));
+    if (window.C33) C33.composer(box.querySelector('.cin2'), b => doSend(b), { kind: 'dm', peer: chatWith, list: chatMsgs, reload: () => drawChat() });
   }
 
   // ---------- данные для оверлея ----------
@@ -644,6 +666,7 @@
       chat: id => { chatWith = id; C.go({ v: 'friends' }); openChat(id); },
       setChat: id => { chatWith = id; chatMsgs = []; }, getChat: () => chatWith,
       countSent: () => { window.ECO && ECO.ev('msg'); stats.sent = (stats.sent || 0) + 1; SV('hubStats', stats); unlock('chat1'); if (stats.sent >= 100) unlock('chat100'); },
+      retrack: () => trackMe(),
       notifyGames: () => !(C.settings && C.settings().notifyGames === false), call: id => startCall(id), loadFriends, SB_URL }
   };
 })();

@@ -67,6 +67,15 @@
     ['time1126', 'clock', 'Точно в срок', 'Right on time', 'Открой Hub в 11:26', 'Open Hub at 11:26', 30, 1],
     ['bigscreen', 'pad', 'На диване', 'On the couch', 'Открой большой экран', 'Open the big screen', 15],
     ['coll1', 'star', 'Порядок на полке', 'Tidy shelf', 'Создай коллекцию игр', 'Create a game collection', 10],
+    ['founder', 'star', 'Основатель', 'Founder', 'Будь среди первых 100 игроков Hub', 'Be among the first 100 Hub players', 50, 1],
+    ['shot_pub', 'image', 'Фотограф', 'Photographer', 'Добавь скриншот в профиль', 'Add a screenshot to your profile', 10],
+    ['clip_pub', 'play', 'Режиссёр', 'Director', 'Добавь клип в профиль', 'Add a clip to your profile', 15],
+    ['review1', 'edit', 'Критик', 'Critic', 'Напиши отзыв на игру', 'Write a game review', 10],
+    ['prestige1', 'star', 'Престиж', 'Prestige', 'Начни уровень заново после 50-го', 'Restart your level after level 50', 100, 1],
+    ['year1', 'clock', 'Итоги года', 'Year in review', 'Посмотри свои итоги года', 'Open your year in review', 10],
+    ['ev_hub3', 'flag', 'Запуск Hub 3', 'Hub 3 launch', 'Зайди в Hub 3 в первые недели', 'Open Hub 3 in its first weeks', 20],
+    ['ev_winter', 'flag', 'Зима 2026–27', 'Winter 2026–27', 'Зайди в Hub зимой', 'Open Hub in winter', 10],
+    ['ev_bday', 'flag', 'День рождения Hub', "Hub's birthday", 'Зайди в Hub в первую неделю декабря', 'Open Hub in the first week of December', 20, 1],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];
@@ -92,7 +101,7 @@
     setTimeout(() => d.classList.add('out'), 3800); setTimeout(() => d.remove(), 4400);
   }
   function totalPlay() { let m = 0; for (const p of C.PROJECTS) { const d = C.info[p.id]; if (d && d.installed) m += d.installed.play || 0; } return m; }
-  function xp() { let x = 0; for (const id in got) { const a = A(id); if (a) x += a[6]; } return x + Math.floor(totalPlay() / 360000); }
+  function xp() { let x = 0; for (const id in got) { const a = A(id); if (a) x += a[6]; } return Math.max(0, x + Math.floor(totalPlay() / 360000) - (+localStorage.getItem('hubXpOff') || 0)); }
   const level = x => Math.floor(Math.sqrt(x / 40)) + 1;
   const lvlBase = l => (l - 1) * (l - 1) * 40;
 
@@ -435,7 +444,7 @@
     const g = C.el('div', 'achs');
     list.forEach(a => {
       const has = got[a[0]], hidden = a[7] && !has;
-      const c = C.el('div', 'ach' + (has ? ' got' : ''));
+      const c = C.el('div', 'ach' + (has ? ' got' : '')); c.dataset.ach = a[0];
       c.innerHTML = `<i>${ICON(hidden ? 'lock' : a[1])}</i><div><b>${hidden ? t2('Скрытое достижение', 'Hidden achievement') : C.escHTML(L() ? a[3] : a[2])}</b><small>${hidden ? '…' : C.escHTML(L() ? a[5] : a[4])}</small></div><em>${has ? new Date(has).toLocaleDateString(L() ? 'en-GB' : 'ru-RU') : '+' + a[6]}</em>`;
       g.append(c);
     });

@@ -18,7 +18,7 @@
     ['pioneer', 'flag', 'Первопроходец', 'Pioneer', d => d.has('pioneer')], ['ev_hub2', 'flag', 'Запуск Hub 2', 'Hub 2 launch', d => d.has('ev_hub2')], ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', d => d.has('ev_ny27')],
     ['all6', 'pad', 'Все шесть проектов', 'All six projects', d => C.PROJECTS.every(p => d.games[p.id] > 0)]
   ];
-  const shotOf = id => { if (/^x_[a-z]+$/.test(id)) return 'img/shots/' + id + '.jpg'; const p = C.P(id); return p ? p.shot : ''; };
+  const shotOf = id => { if (/^v_/.test(id)) id = id.slice(2); if (/^x_[a-z]+$/.test(id)) return 'img/shots/' + id + '.jpg'; const p = C.P(id); return p ? p.shot : ''; };
 
   async function load(id) {
     const x = X(), sb = x.sb, mine = x.me && id === x.me.id;
@@ -41,7 +41,7 @@
   }
 
   function frameOk(f, lvl) { const fr = FRAMES.find(x => x[0] === f); return fr && lvl >= fr[1]; }
-  function bgOk(bg, d) { if (/^x_/.test(bg)) return !!(window.ECO && ECO.bgOwned(bg)); return bg === 'none' || (C.P(bg) && (d.games[bg] > 0 || d.has('play_' + bg))); }
+  function bgOk(bg, d) { if (/^v_/.test(bg)) return bgOk(bg.slice(2), d) && bg !== 'v_none'; if (/^x_/.test(bg)) return !!(window.ECO && ECO.bgOwned(bg)); return bg === 'none' || (C.P(bg) && (d.games[bg] > 0 || d.has('play_' + bg))); }
 
   // ---------- профиль ----------
   function view(id) {
@@ -55,11 +55,11 @@
     if (!d) { w.append(C.el('div', 'empty', t2('Профиль не найден', 'Profile not found'))); return; }
     const x = X(), p = d.p, sb = x.sb;
     if (!d.mine) ACC.track('profile');
-    const bg = p.bg && p.bg !== 'none' && (C.P(p.bg) || /^x_[a-z]+$/.test(p.bg)) ? p.bg : (p.fav_game && C.P(p.fav_game) ? p.fav_game : null);
+    const bg = p.bg && p.bg !== 'none' && (C.P(p.bg.replace(/^v_/, '')) || /^x_[a-z]+$/.test(p.bg)) ? p.bg : (p.fav_game && C.P(p.fav_game) ? p.fav_game : null);
     const on = x.online[p.id];
     const st = d.mine ? (x.prof.playing ? t2('играет в ', 'playing ') + x.prof.playing : t2('в сети', 'online')) : on ? (on.playing ? t2('играет в ', 'playing ') + on.playing : t2('в сети', 'online')) : t2('не в сети', 'offline');
     const head = C.el('section', 'pv-head' + (bg ? ' has-bg' : ''));
-    if (bg) head.style.setProperty('--c', C.P(bg) ? C.P(bg).color : '#e0703f');
+    if (bg) head.style.setProperty('--c', C.P(bg.replace(/^v_/, '')) ? C.P(bg.replace(/^v_/, '')).color : '#e0703f');
     head.innerHTML = `${bg ? `<img class="bgimg" src="${shotOf(bg)}" alt="">` : ''}
       <div class="pv-ava">${x.avatarHTML(p, 'huge')}</div>
       <div class="pv-id"><h1${p.name_color ? ` style="color:${E(p.name_color)}"` : ''}>${E(p.nick)}</h1>${p.title && window.ECO && ECO.TITLES[p.title] ? `<span class="ptitle">${E(ECO.TITLES[p.title][C.L() ? 1 : 0])}</span>` : ''}${p.status ? `<p class="pv-st">${E(p.status)}</p>` : ''}<small class="pv-on ${on || d.mine ? (on && on.playing ? 'play' : 'on') : ''}">${E(st)}</small>${p.bio ? `<p class="pv-bio">${E(p.bio)}</p>` : ''}</div>
@@ -88,6 +88,7 @@
     const bd = BADGES.filter(b => b[4](d));
     if (bd.length) { const row = C.el('div', 'pv-badges'); bd.forEach(b => row.append(C.el('span', 'bdg', `${ICON(b[1])}<b>${E(C.L() ? b[3] : b[2])}</b>`))); head.append(row); }
     w.append(head);
+    if (window.P32) P32.head(head, d);
 
     const cols = C.el('div', 'pv-cols'), L = C.el('div', 'pv-main'), R = C.el('div', 'pv-side');
     // витрина
@@ -118,6 +119,7 @@
     if (d.mine) ab.append(x.achGrid([...x.ACH].sort((a, b) => (x.got[b[0]] || 0) - (x.got[a[0]] || 0))));
     else { const list = x.ACH.filter(a => d.ach[a[0]]); if (!list.length) ab.append(C.el('p', 'pv-none', t2('Пока ни одного.', 'None yet.'))); else ab.append(x.achGrid(list)); }
     L.append(ab);
+    if (window.P32) { const g = ab.querySelector('.achs'); if (g) { P32.rarity(g); if (d.mine) P32.hints(g); } P32.main(L, d); }
 
     // справа: сводка, стена
     const sum = C.el('section', 'pv-box pv-sum');
@@ -188,8 +190,8 @@
       // фон
       box.append(C.el('div', 'cz-cap', `${t2('Фон', 'Background')}<small>${t2('кадр из игры, в которую ты играл', 'a shot from a game you played')}</small>`));
       const bgs = C.el('div', 'cz-bgs');
-      ['none', ...C.PROJECTS.map(q => q.id), ...(window.ECO ? ECO.bgs() : [])].forEach(id => {
-        const ok = bgOk(id, d), q = C.P(id);
+      ['none', ...C.PROJECTS.map(q => q.id), ...(window.H3 ? C.PROJECTS.filter(q => H3.prevSrc(q.id)).map(q => 'v_' + q.id) : []), ...(window.ECO ? ECO.bgs() : [])].forEach(id => {
+        const ok = bgOk(id, d), q = C.P(id.replace(/^v_/, ''));
         const b = C.el('button', (bg === id ? 'on' : '') + (ok ? '' : ' lock'), id === 'none' ? `<span>${t2('Без фона', 'None')}</span>` : `<img src="${shotOf(id)}" alt=""><span>${E(q ? q.name : t2('из магазина', 'from store'))}</span>${ok ? '' : ICON('lock')}`);
         b.title = ok ? '' : t2('Сыграй в эту игру, чтобы открыть фон', 'Play this game to unlock');
         b.onclick = () => { if (!ok) return; bg = id; keep(); draw(); }; bgs.append(b);
@@ -268,7 +270,7 @@
     w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Таблицы лидеров', 'Leaderboards')}</h2>`));
     if (!x.sb) { w.append(C.el('div', 'empty', t2('Онлайн недоступен', 'Online is unavailable'))); return w; }
     const tabs = C.el('div', 'tabs');
-    [['lvl', t2('Уровень', 'Level')], ['hrs', t2('Часы', 'Hours')], ...C.PROJECTS.filter(p => !p.mobile).map(p => [p.id, p.name])].forEach(([k, n]) => { const b = C.el('button', kind === k ? 'on' : '', E(n)); b.onclick = () => C.go({ v: 'top', tab: k }); tabs.append(b); });
+    [['lvl', t2('Уровень', 'Level')], ['hrs', t2('Часы', 'Hours')], ...(window.P32 ? [['coins', t2('Монеты', 'Coins')], ['cards', t2('Карточки', 'Cards')]] : []), ...C.PROJECTS.filter(p => !p.mobile).map(p => [p.id, p.name])].forEach(([k, n]) => { const b = C.el('button', kind === k ? 'on' : '', E(n)); b.onclick = () => C.go({ v: 'top', tab: k }); tabs.append(b); });
     w.append(tabs);
     const list = C.el('div', 'lbl'); list.append(C.el('div', 'skel', '')); w.append(list);
     (async () => {
@@ -277,6 +279,10 @@
         const r = await sb.from('hub_profiles').select('*').order('xp', { ascending: false }).limit(50);
         rows = (r.data || []).map(p => ({ p, v: x.level(p.xp), s: p.xp + ' XP' }));
         if (x.me && rows.slice(0, 10).some(r => r.p.id === x.me.id)) x.unlock('top10');
+      } else if (kind === 'coins' || kind === 'cards') {
+        const q = await P32.topRows(kind);
+        if (q.err) { list.innerHTML = ''; list.append(C.el('div', 'empty', E(q.err))); return; }
+        rows = q.rows;
       } else {
         const r = kind === 'hrs' ? await sb.from('hub_top_hours').select('*').order('minutes', { ascending: false }).limit(50) : await sb.from('hub_playtime').select('user_id,minutes').eq('game', kind).order('minutes', { ascending: false }).limit(50);
         if (r.error) { list.innerHTML = ''; list.append(C.el('div', 'empty', isSqlErr(r.error) ? SQL_HINT() : E(r.error.message))); return; }

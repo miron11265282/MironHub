@@ -61,7 +61,7 @@
     btn('<svg viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5zM16 5h2.5v14H16z" fill="currentColor"/></svg>', t2('Дальше', 'Next'), () => play(Math.floor(Math.random() * TRACKS.length)));
   }
   function play(i, resume) {
-    if (!radio) { radio = new Audio(); radio.volume = .45; radio.onended = () => play(Math.floor(Math.random() * TRACKS.length)); radio.onplay = radio.onpause = radioBox; radio.onerror = () => { window.HUBTOAST && HUBTOAST(t2('Радио недоступно, нет сети', 'Radio unavailable, no network')); }; }
+    if (!radio) { radio = new Audio(); radio.volume = .45; radio.onended = () => play(Math.floor(Math.random() * TRACKS.length)); radio.onplay = radio.onpause = () => { radioBox(); window.P32 && P32.listening(radio.paused ? null : nice(TRACKS[rIdx])); }; radio.onerror = () => { window.HUBTOAST && HUBTOAST(t2('Радио недоступно, нет сети', 'Radio unavailable, no network')); }; }
     if (!(resume && i === rIdx && radio.src)) { rIdx = i; radio.src = MUSIC + TRACKS[i] + '.mp3'; }
     radio.play().catch(() => {}); radioBox();
   }

@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 3.2: профиль игрока",
+   "titleEn": "Hub 3.2: player profile",
+   "text": "Живой фон профиля из ролика игры. Скриншоты и клипы прямо в профиле. Отзывы со звёздами на странице каждой игры. У достижений видно, у скольких игроков они есть, а для скрытых можно купить подсказку за монеты. Значки мастерства по часам в игре, основателя и событий, серия входов. Можно сравнить достижения с другом, сделать картинку-карточку игрока и посмотреть итоги года. Престиж после 50 уровня, строка «Слушает» с радио, лидеры по монетам и карточкам, ссылка на профиль для браузера.",
+   "textEn": "A live profile background from the game trailer. Screenshots and clips right in your profile. Star reviews on every game page. Achievements show how many players have them, and hidden ones can get a hint for coins. Mastery badges by hours played, founder and event badges, login streak. Compare achievements with a friend, make a player card image and see your year in review. Prestige after level 50, a \"Listening\" line from the radio, coin and card leaderboards, and a profile link for the browser."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 3.1: Steam, Epic, коллекции и статистика",
    "titleEn": "Hub 3.1: Steam, Epic, collections and stats",
    "text": "Библиотека сама находит игры из Steam, Epic Games, GOG и itch.io и подтягивает обложки. Игры можно раскладывать по коллекциям, скрывать и писать к ним заметки. Появилась статистика: график по дням и время по каждой игре. Загрузки можно ставить на паузу, после обрыва сети они продолжаются с того же места. Перед установкой Hub проверяет место на диске. Игры можно обновлять ночью, задавать параметры запуска, запускать от администратора, делать ярлык на рабочий стол и переносить в другую папку.",

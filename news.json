@@ -1,6 +1,13 @@
 {
  "items": [
   {
+   "date": "2026-12-03",
+   "title": "Hub 3.0: новая витрина, библиотека и большой экран",
+   "titleEn": "Hub 3.0: new storefront, library and big screen",
+   "text": "Главная стала витриной: большая карусель с роликами игр, полки «Продолжить», «Новое» и «Популярное у друзей», часы и погода. Появилась Библиотека с фильтрами, сортировкой, сеткой или списком. При наведении на игру играет короткий ролик. Большой экран для телевизора и геймпада, поиск по всему Hub на Ctrl+K, новые заголовки и плавные переходы. Звук наведения теперь выключен по умолчанию.",
+   "textEn": "Home is now a storefront: a big carousel with game clips, Continue, New and Popular with friends shelves, a clock and weather. A new Library with filters, sorting, grid or list. Hovering a game plays a short clip. Big screen mode for TV and gamepad, Ctrl+K search across Hub, new headings and smooth page transitions. The hover sound is now off by default."
+  },
+  {
    "date": "2026-12-01",
    "title": "Новая игра: Signal Lost",
    "titleEn": "New game: Signal Lost",

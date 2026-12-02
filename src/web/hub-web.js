@@ -50,7 +50,8 @@
     sysinfo: async () => ({ os: 'web', arch: '', version: VER, electron: '-', osv: navigator.userAgent.slice(0, 120), mem: (navigator.deviceMemory || '?') + ' GB', cpu: (navigator.hardwareConcurrency || '?') + ' threads' }),
     custom: async op => (op === 'list' ? [] : null),
     notify: async o => { try { if (document.hidden && Notification.permission === 'granted') new Notification(o.title || 'Miron Hub', { body: o.body || '', icon: 'img/icon.png' }); } catch {} },
-    cancel: noop, locate: noop, uninstall: noop, folder: noop, pickDir: noop, win: noop, checkHub: noop, verify: noop, saves: noop, hubRestart: noop, focus: noop,
+    win: async a => { try { if (a === 'full') await document.documentElement.requestFullscreen(); if (a === 'unfull' && document.fullscreenElement) await document.exitFullscreen(); } catch {} },
+    cancel: noop, locate: noop, uninstall: noop, folder: noop, pickDir: noop, checkHub: noop, verify: noop, saves: noop, hubRestart: noop, focus: noop,
     ovClose: noop, ovOpenHub: noop, ovShot: noop, ovShots: async () => [], ovClip: noop, ovClips: async () => [], clipSave: noop, ovLaunch: noop, ovStats: noop, ovGallery: noop, ovOpenFile: noop,
     ovData: () => {}, ovAct: () => {}, on: () => {}
   };

@@ -35,7 +35,7 @@
     hello: ['Все мои проекты в одном месте', 'All my projects in one place'],
     helloS: ['Качай, обновляй и запускай игры и программы miron1126. Новости о каждом релизе — здесь же.', 'Download, update and launch games and apps by miron1126. News on every release, right here.'],
     min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
-    refresh: ['Обновить список', 'Refresh'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], store: ['Награды', 'Rewards'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
+    refresh: ['Обновить список', 'Refresh'], lib3: ['Библиотека', 'Library'], search3: ['Поиск', 'Search'], big3: ['Большой экран', 'Big screen'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], store: ['Награды', 'Rewards'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
   let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
   const WEB = () => B.os === 'web';
@@ -166,7 +166,7 @@
   function folder(p) {
     const d = info[p.id];
     const f = el('div', 'folder');
-    f.dataset.no = p.no; f.dataset.skin = p.id; f.style.setProperty('--acc', p.color);
+    f.dataset.no = p.no; f.dataset.skin = p.id; f.dataset.pv = p.id; f.style.setProperty('--acc', p.color);
     let badge = '';
     if (d && d.running) badge = `<span class="badge ok">${t('running')}</span>`;
     else if (hasUpd(d)) badge = `<span class="badge up">↑ ${escHTML(d.asset.tag)}</span>`;
@@ -215,31 +215,9 @@
 
   function renderHome() {
     const w = el('div', 'fade');
-    const items = feed(0);
-    const top = items[0];
-    const hp = top ? top.p : PROJECTS[0];
-    const hd = info[hp.id];
-    const hero = el('section', 'hero');
-    const drawHero = hp => {
-      const hd = info[hp.id], rel = items.find(x => x.p === hp);
-      hero.style.setProperty('--acc', hp.color);
-      hero.innerHTML = `<img class="bgimg" src="${hp.shot}" alt=""><div class="in">
-        <div class="kick">${rel ? t('fresh') + ' · ' + escHTML(rel.r.tag) + ' · ' + ago(rel.r.date) : escHTML(hp.genre[L()])}</div>
-        <h1>${escHTML(pname(hp))}</h1><p>${hp.text[L()]}</p><div class="row"></div></div>`;
-      const row = $('.row', hero);
-      row.append(mainBtn(hp));
-      if (hp.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(hp.web); ACC.track('web'); }; row.append(b); }
-      const more = el('button', 'btn', `<span>${t('whatsNew')}</span>`); more.onclick = () => go({ v: 'p', id: hp.id, tab: 'new' }); row.append(more);
-      const th = el('div', 'thumbs');
-      PROJECTS.forEach(p => { const x = el('button', p === hp ? 'on' : '', `<img src="${p.shot}" alt=""><span>${escHTML(pname(p))}</span>`); x.style.setProperty('--c', p.color); x.onclick = () => { sfx.click(); drawHero(p); }; th.append(x); });
-      hero.append(th);
-    };
-    drawHero(hp);
-    w.append(hero);
-
-    w.append(el('div', 'h-sec', `<span class="stamp">06</span><h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
+    H3.home(w);
+    w.append(el('div', 'h-sec', `<h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
     const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
-    if (window.LCH && !WEB()) LCH.section(w);
     const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '08', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
     w.append(el('div', 'h-sec', `<span class="stamp">${L() ? 'SOON' : 'СКОРО'}</span><h2>${L() ? 'Coming soon' : 'Скоро'}</h2>`));
     const sg = el('div', 'grid soon');
@@ -257,6 +235,7 @@
     w.append(el('div', 'h-sec', `<span class="stamp">NEW</span><h2>${t('latest')}</h2><a data-go2="news">${t('allNews')}</a>`));
     const nw = el('div', 'news');
     hubNewsItems().slice(0, 1).forEach(n => nw.append(n));
+    const items = feed(0);
     if (items.length) items.slice(0, 3).forEach(x => nw.append(newsItem(x)));
     else nw.append(el('div', 'skel'));
     w.append(nw);
@@ -409,6 +388,9 @@
     s.append(item(t('hide'), t('hideS'), sw));
     const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
     tg('sound', L() ? 'Sounds' : 'Звуки', L() ? 'Clicks, launch and download sounds' : 'Клики, звук запуска и загрузки');
+    tg('hoverSound', L() ? 'Hover sound' : 'Звук наведения', L() ? 'A soft tick when the mouse moves over buttons' : 'Тихий щелчок, когда мышь проходит по кнопкам');
+    { const b = el('button', 'sw' + (localStorage.getItem('hubWxOff') !== '1' ? ' on' : '')); b.onclick = () => { localStorage.setItem('hubWxOff', localStorage.getItem('hubWxOff') === '1' ? '0' : '1'); refresh(); }; s.append(item(L() ? 'Weather on home' : 'Погода на главной', L() ? 'By your city from the internet (wttr.in)' : 'По твоему городу из интернета (wttr.in)', b)); }
+    { const b = el('button', 'btn', `${ico('play')}<span>${L() ? 'Open' : 'Открыть'}</span>`); b.onclick = () => H3.bigOpen(); s.append(item(L() ? 'Big screen' : 'Большой экран', L() ? 'For a TV and a gamepad. Ctrl+K — search across Hub' : 'Для телевизора и геймпада. Ctrl+K — поиск по всему Hub', b)); }
     tg('splash', L() ? 'Splash screen' : 'Заставка', L() ? 'Logo animation on start' : 'Анимация логотипа при запуске');
     tg('tray', L() ? 'Tray icon' : 'Значок в трее', L() ? 'Closing the window keeps Hub near the clock' : 'Крестик прячет Hub к часам, игры можно запускать оттуда');
     { const b = el('button', 'sw' + (B.settings.overlay !== false ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ overlay: B.settings.overlay === false }); }; s.append(item(L() ? 'In-game overlay (Shift+Tab)' : 'Оверлей в игре (Shift+Tab)', L() ? 'Playtime, achievements, friends and chat on top of the game. Shift+F12 takes a screenshot' : 'Время, достижения, друзья и чат поверх игры. Shift+F12 — скриншот', b)); }
@@ -443,13 +425,15 @@
     VIS.apply(B.settings, L);
     document.documentElement.lang = B.settings.lang;
     $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+    $$('[data-t-title]').forEach(e => { e.title = t(e.dataset.tTitle); });
   }
 
   // ---------- навигация ----------
+  const ORDER = ['home', 'lib', 'news', 'store', 'top', 'friends', 'players', 'u', 'me', 'p', 'settings'];
   function go(c) {
-    sfx.nav(); cur = c;
+    sfx.nav(); const back = ORDER.indexOf(c.v) < ORDER.indexOf(cur.v); cur = c;
     if (window.ACC) { if (c.v === 'p') ACC.track('page', c.id); if (c.v === 'news') ACC.track('news'); }
-    refresh(true);
+    H3.transition(() => refresh(true), back);
   }
   function refresh(scroll) {
     const y = view.scrollTop;
@@ -465,6 +449,7 @@
     else if (cur.v === 'players') n = SOC.players();
     else if (cur.v === 'store') n = ECO.view(cur.tab);
     else if (cur.v === 'p') n = renderProject(cur.id, cur.tab, cur.tag);
+    else if (cur.v === 'lib') n = H3.library(cur.tab);
     else n = renderHome();
     if (!scroll) n.classList.remove('fade');
     view.append(n);
@@ -494,12 +479,13 @@
     splash();
     $('#ver').textContent = 'v' + B.version;
     // звуки на наведение и клик
-    document.addEventListener('pointerover', e => { const x = e.target.closest('.btn,.pl,.nav,.folder,.ni,.social button,.where button,.lk,.ver,.seg button'); if (x && !x.contains(e.relatedTarget)) sfx.hover(); });
+    document.addEventListener('pointerover', e => { const x = e.target.closest('.btn,.pl,.nav,.folder,.ni,.social button,.where button,.lk,.ver,.seg button'); if (x && !x.contains(e.relatedTarget) && B.settings.hoverSound === true) sfx.hover(); });
     document.addEventListener('click', e => { if (e.target.closest('button.btn,.seg button,.social button,.where button,.lk')) sfx.click(); }, true);
     // параллакс витрины
     view.addEventListener('pointermove', e => { const h = e.target.closest('.hero,.pp-top'); if (!h) return; const r = h.getBoundingClientRect(); h.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); h.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
     applyS();
     $$('[data-go]').forEach(a => a.onclick = () => go({ v: a.dataset.go }));
+    $('#palBtn').onclick = () => H3.palette(); $('#bigBtn').onclick = () => H3.bigOpen();
     $$('[data-url]').forEach(b => b.onclick = () => hub.open(LINKS[b.dataset.url]));
     $$('[data-w]').forEach(b => b.onclick = () => hub.win(b.dataset.w));
     hub.on('progress', d => {
@@ -541,6 +527,7 @@
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
+    H3.init({ el, L, t, info, prog, PROJECTS, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p) });
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();

@@ -65,6 +65,7 @@
     ['konami', 'pad', '1998', '1998', 'Введи старый код из приставок', 'Enter the old console code', 30, 1],
     ['num1126', 'star', 'Свой номер', 'The number', 'Набери на клавиатуре число автора', 'Type the author number', 20, 1],
     ['time1126', 'clock', 'Точно в срок', 'Right on time', 'Открой Hub в 11:26', 'Open Hub at 11:26', 30, 1],
+    ['bigscreen', 'pad', 'На диване', 'On the couch', 'Открой большой экран', 'Open the big screen', 15],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];

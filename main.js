@@ -389,6 +389,8 @@ ipcMain.handle('win', (_, a) => {
   if (a === 'min') win.minimize();
   else if (a === 'quit') { quitting = true; app.quit(); }
   else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+  else if (a === 'full') win.setFullScreen(true);
+  else if (a === 'unfull') win.setFullScreen(false);
   else if (a === 'close') win.close();
 });
 ipcMain.handle('checkHub', () => checkHub(true));

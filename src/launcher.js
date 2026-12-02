@@ -135,5 +135,5 @@
     s.append(item(t2('Сообщить об ошибке', 'Report a bug'), t2('Отчёт уйдёт автору Hub вместе с версией и системой', 'The report goes to the Hub author with version and system info'), bb));
   }
 
-  window.LCH = { init(ctx) { C = ctx; }, verify, saves, bug, loadCustom, section, rail, settings, get custom() { return custom; } };
+  window.LCH = { init(ctx) { C = ctx; }, verify, saves, bug, loadCustom, addGame, section, rail, settings, get custom() { return custom; } };
 })();

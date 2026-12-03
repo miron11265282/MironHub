@@ -17,7 +17,7 @@
     site: ['Сайт', 'Website'], folder: ['Папка', 'Folder'], remove: ['Удалить', 'Remove'], whatsNew: ['Что нового', "What's new"],
     versions: ['Версии', 'Versions'], about: ['О проекте', 'About'], installed: ['Установлено', 'Installed'], available: ['Доступно', 'Available'],
     size: ['Размер', 'Size'], played: ['Наиграно', 'Played'], stars: ['Звёзды', 'Stars'], notInst: ['не установлено', 'not installed'],
-    upToDate: ['последняя', 'latest'], newVer: ['новая', 'new'], noBuild: ['Нет сборки для этой системы', 'No build for this system'],
+    upToDate: ['последняя', 'latest'], newVer: ['новая', 'new'], tForum: ['Форум', 'Forum'], tMods: ['Моды', 'Mods'], tWiki: ['Вики', 'Wiki'], noBuild: ['Нет сборки для этой системы', 'No build for this system'],
     phoneOnly: ['Для телефона', 'For phones'], links: ['Ссылки', 'Links'], fresh: ['Новая версия', 'New version'],
     offline: ['нет сети — показано сохранённое', 'offline — showing saved data'], loading: ['Загружаю…', 'Loading…'],
     lang: ['Язык', 'Language'], theme: ['Тема', 'Theme'], dark: ['Тёмная', 'Dark'], light: ['Светлая', 'Light'],
@@ -222,6 +222,7 @@
   function renderHome() {
     const w = el('div', 'fade');
     H3.home(w);
+    if (window.C36) { C36.feed(w); C36.polls(w); }
     w.append(el('div', 'h-sec', `<h2>${t('all')}</h2><a data-refresh>${t('refresh')}</a>`));
     const g = el('div', 'grid'); PROJECTS.forEach((p, i) => { const f = folder(p); f.style.setProperty('--i', i); g.append(f); }); w.append(g);
     const soon = (hubNews && Array.isArray(hubNews.soon) && hubNews.soon.length) ? hubNews.soon : [{ no: '08', title: 'Секретный проект', titleEn: 'Secret project', text: 'Папка пока закрыта. Первые кадры появятся здесь.', textEn: 'The folder is still closed. First shots will appear here.', color: '#8f7e6b' }];
@@ -329,10 +330,13 @@
     const cols = el('div', 'cols');
     const left = el('div');
     const tabs = el('div', 'tabs');
-    [['new', 'whatsNew'], ['ver', 'versions']].forEach(([k, n]) => { const b = el('button', tab === k ? 'on' : '', t(n)); b.onclick = () => go({ v: 'p', id, tab: k }); tabs.append(b); });
+    [['new', 'whatsNew'], ['ver', 'versions']].concat(window.C36 && !p.mobile ? [['forum', 'tForum'], ['mods', 'tMods'], ['wiki', 'tWiki']] : []).forEach(([k, n]) => { const b = el('button', tab === k ? 'on' : '', t(n)); b.onclick = () => go({ v: 'p', id, tab: k }); tabs.append(b); });
     if (d && d.err) tabs.append(el('span', 'offline', /404/.test(d.err) ? t('private') : t('offline')));
     left.append(tabs);
     if (!d) left.append(el('div', 'skel'));
+    else if (tab === 'forum' && window.C36) C36.forum(left, id, tag);
+    else if (tab === 'mods' && window.C36) C36.mods(left, id);
+    else if (tab === 'wiki' && window.C36) C36.wiki(left, id);
     else if (tab === 'ver') {
       const v = el('div', 'vers');
       d.releases.forEach(r => { const x = el('div', 'ver', `<b>${escHTML(r.tag)}</b><span>${escHTML(r.name || '')}</span><small>${ago(r.date)}</small>`); x.onclick = () => go({ v: 'p', id, tab: 'new', tag: r.tag }); v.append(x); });
@@ -541,7 +545,7 @@
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
     const ctx3 = { el, L, t, info, prog, PROJECTS, P, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur, setS: o => setS(o), S: () => B.settings };
     if (window.E34) E34.init(ctx3);
-    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3); R35.init(ctx3);
+    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3); R35.init(ctx3); if (window.C36) C36.init(ctx3);
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();

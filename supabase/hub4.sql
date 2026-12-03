@@ -219,3 +219,145 @@ do $$ begin
   begin alter publication supabase_realtime add table hub_gifts; exception when others then null; end;
   begin alter publication supabase_realtime add table hub_trades; exception when others then null; end;
 end $$;
+
+-- ===== 3.6 сообщество =====
+-- администраторы Hub: добавь свой id вручную после первого входа:
+--   insert into hub_admins (user_id) select id from hub_profiles where nick = 'ТВОЙ_НИК';
+create table if not exists hub_admins (user_id uuid primary key references auth.users on delete cascade);
+alter table hub_admins enable row level security;
+drop policy if exists "hub admins read" on hub_admins;
+create policy "hub admins read" on hub_admins for select using (user_id = auth.uid());
+create or replace function hub_is_admin() returns boolean language sql security definer stable set search_path = public as
+$fn$ select exists (select 1 from hub_admins where user_id = auth.uid()) $fn$;
+
+-- форум у каждой игры
+create table if not exists hub_threads (
+  id bigint generated always as identity primary key,
+  game text not null check (game ~ '^[a-z0-9_]{1,24}$'),
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  title text not null check (char_length(title) between 3 and 80),
+  body text not null default '' check (char_length(body) <= 2000),
+  pinned boolean not null default false,
+  created_at timestamptz default now(),
+  last_at timestamptz default now()
+);
+create index if not exists hub_threads_game on hub_threads (game, pinned desc, last_at desc);
+create table if not exists hub_posts (
+  id bigint generated always as identity primary key,
+  thread_id bigint references hub_threads on delete cascade not null,
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz default now()
+);
+create index if not exists hub_posts_thread on hub_posts (thread_id, created_at);
+alter table hub_threads enable row level security;
+alter table hub_posts enable row level security;
+drop policy if exists "hub thr read" on hub_threads;
+drop policy if exists "hub thr add" on hub_threads;
+drop policy if exists "hub thr upd" on hub_threads;
+drop policy if exists "hub thr del" on hub_threads;
+create policy "hub thr read" on hub_threads for select using (true);
+create policy "hub thr add" on hub_threads for insert with check (user_id = auth.uid() and pinned = false and exists (select 1 from hub_profiles where id = auth.uid())
+  and (select count(*) from hub_threads t where t.user_id = auth.uid() and t.created_at > now() - interval '1 hour') < 5);
+create policy "hub thr upd" on hub_threads for update using (hub_is_admin());
+create policy "hub thr del" on hub_threads for delete using (user_id = auth.uid() or hub_is_admin());
+drop policy if exists "hub post read" on hub_posts;
+drop policy if exists "hub post add" on hub_posts;
+drop policy if exists "hub post del" on hub_posts;
+create policy "hub post read" on hub_posts for select using (true);
+create policy "hub post add" on hub_posts for insert with check (user_id = auth.uid() and exists (select 1 from hub_profiles where id = auth.uid())
+  and (select count(*) from hub_posts p where p.user_id = auth.uid() and p.created_at > now() - interval '1 minute') < 6);
+create policy "hub post del" on hub_posts for delete using (user_id = auth.uid() or hub_is_admin());
+create or replace function hub_post_bump() returns trigger language plpgsql security definer set search_path = public as
+$fn$ begin update hub_threads set last_at = now() where id = new.thread_id; return new; end $fn$;
+drop trigger if exists hub_post_bump on hub_posts;
+create trigger hub_post_bump after insert on hub_posts for each row execute function hub_post_bump();
+
+-- мастерская модов
+create table if not exists hub_mods (
+  id bigint generated always as identity primary key,
+  game text not null check (game ~ '^[a-z0-9_]{1,24}$'),
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  title text not null check (char_length(title) between 3 and 60),
+  descr text not null default '' check (char_length(descr) <= 600),
+  url text not null check (url like 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-mods/%'),
+  size int not null default 0,
+  downloads int not null default 0,
+  created_at timestamptz default now()
+);
+create index if not exists hub_mods_game on hub_mods (game, created_at desc);
+create table if not exists hub_mod_votes (
+  mod_id bigint references hub_mods on delete cascade,
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  stars int not null check (stars between 1 and 5),
+  primary key (mod_id, user_id)
+);
+create table if not exists hub_mod_comments (
+  id bigint generated always as identity primary key,
+  mod_id bigint references hub_mods on delete cascade not null,
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  body text not null check (char_length(body) between 1 and 600),
+  created_at timestamptz default now()
+);
+alter table hub_mods enable row level security;
+alter table hub_mod_votes enable row level security;
+alter table hub_mod_comments enable row level security;
+drop policy if exists "hub mod read" on hub_mods;
+drop policy if exists "hub mod add" on hub_mods;
+drop policy if exists "hub mod del" on hub_mods;
+create policy "hub mod read" on hub_mods for select using (true);
+create policy "hub mod add" on hub_mods for insert with check (user_id = auth.uid() and downloads = 0 and exists (select 1 from hub_profiles where id = auth.uid())
+  and (select count(*) from hub_mods m where m.user_id = auth.uid()) < 30);
+create policy "hub mod del" on hub_mods for delete using (user_id = auth.uid() or hub_is_admin());
+drop policy if exists "hub mv read" on hub_mod_votes;
+drop policy if exists "hub mv add" on hub_mod_votes;
+drop policy if exists "hub mv upd" on hub_mod_votes;
+create policy "hub mv read" on hub_mod_votes for select using (true);
+create policy "hub mv add" on hub_mod_votes for insert with check (user_id = auth.uid());
+create policy "hub mv upd" on hub_mod_votes for update using (user_id = auth.uid());
+drop policy if exists "hub mc read" on hub_mod_comments;
+drop policy if exists "hub mc add" on hub_mod_comments;
+drop policy if exists "hub mc del" on hub_mod_comments;
+create policy "hub mc read" on hub_mod_comments for select using (true);
+create policy "hub mc add" on hub_mod_comments for insert with check (user_id = auth.uid());
+create policy "hub mc del" on hub_mod_comments for delete using (user_id = auth.uid() or hub_is_admin());
+create or replace function hub_mod_dl(mid bigint) returns void language sql security definer set search_path = public as
+$fn$ update hub_mods set downloads = downloads + 1 where id = mid $fn$;
+revoke all on function hub_mod_dl(bigint) from public;
+grant execute on function hub_mod_dl(bigint) to authenticated;
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('hub-mods', 'hub-mods', true, 5242880)
+on conflict (id) do update set public = true, file_size_limit = 5242880;
+drop policy if exists "hub mods file read" on storage.objects;
+drop policy if exists "hub mods file add" on storage.objects;
+drop policy if exists "hub mods file del" on storage.objects;
+create policy "hub mods file read" on storage.objects for select using (bucket_id = 'hub-mods');
+create policy "hub mods file add" on storage.objects for insert with check (bucket_id = 'hub-mods' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "hub mods file del" on storage.objects for delete using (bucket_id = 'hub-mods' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- голосования «что делать дальше» (создаёт только администратор)
+create table if not exists hub_polls (
+  id bigint generated always as identity primary key,
+  q text not null check (char_length(q) between 3 and 140),
+  options text[] not null check (array_length(options, 1) between 2 and 8),
+  closes timestamptz,
+  created_at timestamptz default now()
+);
+create table if not exists hub_poll_votes (
+  poll_id bigint references hub_polls on delete cascade,
+  user_id uuid references auth.users on delete cascade default auth.uid(),
+  opt int not null check (opt between 0 and 7),
+  primary key (poll_id, user_id)
+);
+alter table hub_polls enable row level security;
+alter table hub_poll_votes enable row level security;
+drop policy if exists "hub poll read" on hub_polls;
+drop policy if exists "hub poll admin" on hub_polls;
+create policy "hub poll read" on hub_polls for select using (true);
+create policy "hub poll admin" on hub_polls for all using (hub_is_admin()) with check (hub_is_admin());
+drop policy if exists "hub pv read" on hub_poll_votes;
+drop policy if exists "hub pv add" on hub_poll_votes;
+drop policy if exists "hub pv upd" on hub_poll_votes;
+create policy "hub pv read" on hub_poll_votes for select using (true);
+create policy "hub pv add" on hub_poll_votes for insert with check (user_id = auth.uid() and exists (select 1 from hub_polls p where p.id = poll_id and (p.closes is null or p.closes > now())));
+create policy "hub pv upd" on hub_poll_votes for update using (user_id = auth.uid() and exists (select 1 from hub_polls p where p.id = poll_id and (p.closes is null or p.closes > now())));

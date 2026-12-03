@@ -2,7 +2,8 @@
 (function () {
   let S = {}, wallT = null, raf = 0, radio = null, rIdx = -1, L = () => false;
   const t2 = (ru, en) => (L() ? en : ru);
-  const THEMES = [['dark', 'Графит', 'Graphite'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast']];
+  const THEMES = [['dark', 'Графит', 'Graphite'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
+  const themeOk = z => !z[3] || (window.ECO && ECO.own('theme:' + z[0]));
   const SHOTS = ['phonelogy', 'flashlab', 'techshop', 'techverse', 'x_desk', 'x_service', 'x_city', 'x_garage'];
   const MUSIC = 'https://miron11265282.github.io/PhoneLogy-Miron1126/play/music/';
   const TRACKS = ['workshop-morning', 'warm-iron', 'rain-outside', 'first-snow', 'night-shift', 'old-radio', 'way-home', 'cat-on-boards', 'friday-evening', 'last-bus', 'market-day', 'short-break',
@@ -22,6 +23,14 @@
       let i = Math.floor(Math.random() * SHOTS.length), front = a;
       const next = () => { const back = front === a ? b : a; back.src = 'img/shots/' + SHOTS[i++ % SHOTS.length] + '.jpg'; back.onload = () => { back.classList.add('on'); front.classList.remove('on'); front = back; }; };
       next(); wallT = setInterval(next, 14000);
+    }
+    if (kind === 'snow') {
+      const c = document.createElement('canvas'); w.append(c);
+      const g = c.getContext('2d'); let W = 0, H = 0, fl = [];
+      const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; fl = [...Array(Math.round(W * H / 14000))].map(() => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.2, s: .3 + Math.random() * .8, d: Math.random() * 6 })); };
+      size(); addEventListener('resize', size);
+      const step = () => { g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.55)'; for (const f of fl) { f.y += f.s; f.x += Math.sin((f.y + f.d * 40) / 60) * .3; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.3); g.fill(); } raf = requestAnimationFrame(step); };
+      step();
     }
     if (kind === 'pcb') {
       const c = document.createElement('canvas'); w.append(c);
@@ -69,7 +78,7 @@
   // ---------- применение ----------
   function apply(s, lang) {
     S = s || {}; if (lang) L = lang;
-    const th = THEMES.some(z => z[0] === S.theme) ? S.theme : 'dark';
+    const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'dark';
     document.documentElement.dataset.theme = th;
     document.body.classList.toggle('compact', !!S.compact);
     sfx.pack && sfx.pack(S.spack || 'classic');
@@ -77,8 +86,8 @@
     radioBox();
   }
   function settings(s, item, seg, setS, el) {
-    s.append(item(t2('Тема', 'Theme'), '', seg(THEMES.map(z => [z[0], L() ? z[2] : z[1]]), S.theme || 'dark', v => setS({ theme: v }))));
-    s.append(item(t2('Живые обои', 'Live wallpaper'), t2('Едва заметный фон за интерфейсом', 'A subtle background behind the interface'), seg([['none', t2('Нет', 'None')], ['shots', t2('Кадры игр', 'Game shots')], ['pcb', t2('Дорожки платы', 'PCB traces')]], S.wall || 'none', v => setS({ wall: v }))));
+    s.append(item(t2('Тема', 'Theme'), '', seg(THEMES.filter(themeOk).map(z => [z[0], L() ? z[2] : z[1]]), S.theme || 'dark', v => setS({ theme: v }))));
+    s.append(item(t2('Живые обои', 'Live wallpaper'), t2('Едва заметный фон за интерфейсом', 'A subtle background behind the interface'), seg([['none', t2('Нет', 'None')], ['shots', t2('Кадры игр', 'Game shots')], ['pcb', t2('Дорожки платы', 'PCB traces')], ['snow', t2('Снег', 'Snow')]], S.wall || 'none', v => setS({ wall: v }))));
     s.append(item(t2('Звуковой пакет', 'Sound pack'), '', seg([['classic', t2('Обычный', 'Classic')], ['soft', t2('Мягкий', 'Soft')], ['retro', t2('Ретро', 'Retro')], ['click', t2('Только клики', 'Clicks only')]], S.spack || 'classic', v => { setS({ spack: v }); setTimeout(() => sfx.done(), 50); })));
     const cb = el('button', 'sw' + (S.compact ? ' on' : '')); cb.onclick = () => setS({ compact: !S.compact });
     s.append(item(t2('Компактный режим', 'Compact mode'), t2('Меньше отступов, больше помещается на экран', 'Less spacing, more fits on screen'), cb));

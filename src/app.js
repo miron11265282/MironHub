@@ -537,7 +537,8 @@
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
-    const ctx3 = { el, L, t, info, prog, PROJECTS, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur };
+    const ctx3 = { el, L, t, info, prog, PROJECTS, P, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur, setS: o => setS(o) };
+    if (window.E34) E34.init(ctx3);
     H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3);
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });

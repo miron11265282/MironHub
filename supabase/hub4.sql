@@ -140,3 +140,82 @@ create policy "hub files del" on storage.objects for delete using (bucket_id = '
 do $$ begin
   begin alter publication supabase_realtime add table hub_groups; exception when others then null; end;
 end $$;
+
+-- ===== 3.4 экономика =====
+-- подарки: монеты, карточки, вещи из магазина
+create table if not exists hub_gifts (
+  id bigint generated always as identity primary key,
+  from_id uuid references auth.users on delete cascade default auth.uid(),
+  to_id uuid references auth.users on delete cascade not null,
+  kind text not null check (kind in ('coins', 'card', 'item')),
+  val text not null default '' check (char_length(val) <= 40),
+  amount int not null default 1 check (amount between 1 and 5000),
+  note text check (note is null or char_length(note) <= 140),
+  claimed boolean not null default false,
+  created_at timestamptz default now()
+);
+create index if not exists hub_gifts_to on hub_gifts (to_id, claimed);
+alter table hub_gifts enable row level security;
+drop policy if exists "hub gift read" on hub_gifts;
+drop policy if exists "hub gift send" on hub_gifts;
+drop policy if exists "hub gift claim" on hub_gifts;
+create policy "hub gift read" on hub_gifts for select using (auth.uid() in (from_id, to_id));
+create policy "hub gift send" on hub_gifts for insert with check (from_id = auth.uid() and to_id <> auth.uid()
+  and (select count(*) from hub_gifts g where g.from_id = auth.uid() and g.created_at > now() - interval '1 day') < 20);
+create policy "hub gift claim" on hub_gifts for update using (to_id = auth.uid()) with check (to_id = auth.uid());
+
+-- обмен карточками
+create table if not exists hub_trades (
+  id bigint generated always as identity primary key,
+  from_id uuid references auth.users on delete cascade default auth.uid(),
+  to_id uuid references auth.users on delete cascade not null,
+  give text not null check (give ~ '^[a-z0-9]{2,24}\.[0-9]\*?$'),
+  want text not null check (want ~ '^[a-z0-9]{2,24}\.[0-9]\*?$'),
+  status text not null default 'open' check (status in ('open', 'accepted', 'declined', 'cancelled', 'done')),
+  created_at timestamptz default now()
+);
+alter table hub_trades enable row level security;
+drop policy if exists "hub trade read" on hub_trades;
+drop policy if exists "hub trade add" on hub_trades;
+drop policy if exists "hub trade upd" on hub_trades;
+create policy "hub trade read" on hub_trades for select using (auth.uid() in (from_id, to_id));
+create policy "hub trade add" on hub_trades for insert with check (from_id = auth.uid() and to_id <> auth.uid());
+create policy "hub trade upd" on hub_trades for update using (auth.uid() in (from_id, to_id));
+
+-- торговая площадка карточек
+create table if not exists hub_market (
+  id bigint generated always as identity primary key,
+  seller uuid references auth.users on delete cascade default auth.uid(),
+  card text not null check (card ~ '^[a-z0-9]{2,24}\.[0-9]\*?$'),
+  price int not null check (price between 5 and 5000),
+  buyer uuid references auth.users on delete set null,
+  collected boolean not null default false,
+  created_at timestamptz default now()
+);
+create index if not exists hub_market_open on hub_market (card, price) where buyer is null;
+alter table hub_market enable row level security;
+drop policy if exists "hub mk read" on hub_market;
+drop policy if exists "hub mk add" on hub_market;
+drop policy if exists "hub mk collect" on hub_market;
+drop policy if exists "hub mk del" on hub_market;
+create policy "hub mk read" on hub_market for select using (true);
+create policy "hub mk add" on hub_market for insert with check (seller = auth.uid() and buyer is null and not collected
+  and (select count(*) from hub_market m where m.seller = auth.uid() and m.buyer is null) < 20);
+create policy "hub mk collect" on hub_market for update using (seller = auth.uid() and buyer is not null) with check (seller = auth.uid());
+create policy "hub mk del" on hub_market for delete using (seller = auth.uid() and buyer is null);
+create or replace function hub_market_buy(lid bigint) returns hub_market
+language plpgsql security definer set search_path = public as $fn$
+declare r hub_market;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  update hub_market set buyer = auth.uid() where id = lid and buyer is null and seller <> auth.uid() returning * into r;
+  if r.id is null then raise exception 'already sold'; end if;
+  return r;
+end $fn$;
+revoke all on function hub_market_buy(bigint) from public, anon;
+grant execute on function hub_market_buy(bigint) to authenticated;
+
+do $$ begin
+  begin alter publication supabase_realtime add table hub_gifts; exception when others then null; end;
+  begin alter publication supabase_realtime add table hub_trades; exception when others then null; end;
+end $$;

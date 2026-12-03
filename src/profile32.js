@@ -273,7 +273,7 @@
         const pick = C.el('span', 'stars pick'); const paint = () => { pick.innerHTML = stars(st); [...pick.children].forEach((i, k) => { i.onclick = () => { st = k + 1; paint(); }; }); }; paint();
         const ta = C.el('textarea', 'rep'); ta.maxLength = 600; ta.placeholder = t2('Что понравилось, что нет…', 'What you liked and what you did not…'); ta.value = mineR ? mineR.body : '';
         const ok = C.el('button', 'btn main', mineR ? t2('Обновить отзыв', 'Update review') : t2('Оставить отзыв', 'Post review'));
-        ok.onclick = async () => { if (!st) { C.toast(t2('Поставь оценку звёздами', 'Pick a star rating')); return; } const q = await x.sb.from('hub_reviews').upsert({ game, user_id: x.me.id, stars: st, body: ta.value.trim() }); if (q.error) { C.toast(q.error.message); return; } x.unlock('review1'); draw(); };
+        ok.onclick = async () => { if (!st) { C.toast(t2('Поставь оценку звёздами', 'Pick a star rating')); return; } const q = await x.sb.from('hub_reviews').upsert({ game, user_id: x.me.id, stars: st, body: ta.value.trim() }); if (q.error) { C.toast(q.error.message); return; } x.unlock('review1'); if (window.ECO && !mineR) { const o = LS('hubRevPaid', {}); if (!o[game]) { o[game] = 1; SV('hubRevPaid', o); ECO.add(20, t2('Отзыв', 'Review')); } } draw(); };
         f.append(C.el('small', '', mineR ? t2('Твой отзыв', 'Your review') : t2('Твоя оценка', 'Your rating')), pick, ta, ok);
         if (mineR) { const del = C.el('button', 'btn ghost', t2('Удалить', 'Delete')); del.onclick = async () => { await x.sb.from('hub_reviews').delete().eq('game', game).eq('user_id', x.me.id); draw(); }; f.append(del); }
         body.append(f);

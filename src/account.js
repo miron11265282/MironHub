@@ -82,6 +82,16 @@
     ['poll_vote', 'check', 'Голос учтён', 'Vote counted', 'Проголосуй в опросе', 'Vote in a poll', 5],
     ['channel1', 'plus', 'Свой сервер', 'Own server', 'Добавь канал в группу', 'Add a channel to a group', 15],
     ['group_join', 'globe', 'По приглашению', 'By invite', 'Вступи в группу по ссылке', 'Join a group by link', 10],
+    ['wheel1', 'star', 'Крутани', 'Give it a spin', 'Покрути колесо удачи', 'Spin the wheel of luck', 5],
+    ['case1', 'star', 'Сюрприз', 'Surprise', 'Открой кейс', 'Open a case', 10],
+    ['foil1', 'star', 'Блестяшка', 'Shiny', 'Получи карточку из фольги', 'Get a foil card', 25],
+    ['gift1', 'send', 'Щедрость', 'Generosity', 'Подари что-нибудь другу', 'Give a friend a gift', 15],
+    ['gift_got', 'star', 'Мне подарок', 'A gift for me', 'Получи подарок', 'Receive a gift', 10],
+    ['trade1', 'check', 'Сделка', 'Deal', 'Обменяйся карточками', 'Trade cards', 15],
+    ['market1', 'cloud', 'Покупатель', 'Buyer', 'Купи карточку на рынке', 'Buy a card on the market', 10],
+    ['market_sell', 'cloud', 'Продавец', 'Seller', 'Продай карточку на рынке', 'Sell a card on the market', 15],
+    ['week3', 'trophy', 'Неделя закрыта', 'Week cleared', 'Выполни все испытания недели', 'Clear all weekly challenges', 30],
+    ['bundle1', 'edit', 'Новый образ', 'New look', 'Примени набор оформления', 'Apply a theme bundle', 10],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];

@@ -40,7 +40,7 @@
     return { p, mine, ach, games, xp, lvl, min, n, has, rank: (rc.count || 0) + 1 };
   }
 
-  function frameOk(f, lvl) { const fr = FRAMES.find(x => x[0] === f); return fr && lvl >= fr[1]; }
+  function frameOk(f, lvl) { if (/^x_/.test(f)) return !!(window.ECO && ECO.own('frame:' + f)); const fr = FRAMES.find(x => x[0] === f); return fr && lvl >= fr[1]; }
   function bgOk(bg, d) { if (/^v_/.test(bg)) return bgOk(bg.slice(2), d) && bg !== 'v_none'; if (/^x_/.test(bg)) return !!(window.ECO && ECO.bgOwned(bg)); return bg === 'none' || (C.P(bg) && (d.games[bg] > 0 || d.has('play_' + bg))); }
 
   // ---------- профиль ----------
@@ -200,8 +200,8 @@
       // рамка
       box.append(C.el('div', 'cz-cap', `${t2('Рамка аватара', 'Avatar frame')}<small>${t2('открываются уровнем', 'unlocked by level')}</small>`));
       const frs = C.el('div', 'cz-frs');
-      FRAMES.forEach(([id, lv, ru, en]) => {
-        const ok = d.lvl >= lv;
+      [...FRAMES, ...(window.E34 && window.ECO ? Object.keys(E34.FRAMES).filter(k => ECO.own('frame:' + k)).map(k => [k, 0, E34.FRAMES[k][0], E34.FRAMES[k][1]]) : [])].forEach(([id, lv, ru, en]) => {
+        const ok = /^x_/.test(id) || d.lvl >= lv;
         const b = C.el('button', (fr === id ? 'on' : '') + (ok ? '' : ' lock'), `${x.avatarHTML({ ...p, frame: id }, 'mid')}<span>${C.L() ? en : ru}</span><small>${ok ? '' : t2('ур. ', 'lv ') + lv}</small>`);
         b.onclick = () => { if (!ok) return; fr = id; keep(); draw(); }; frs.append(b);
       });

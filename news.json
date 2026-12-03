@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 4.2: тема «Кино»",
+   "titleEn": "Hub 4.2: the Cinema theme",
+   "text": "Новый вид по умолчанию: почти чёрный фон, крупные кадры игр с названием поверх, скруглённые светлые кнопки и спокойные вкладки. Прежний вид остался как тема «Ночь».",
+   "textEn": "A new default look: near-black background, large game frames with titles on top, rounded light buttons and calm tabs. The previous look stays as the Night theme."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 4.1: тема «Мастерская»",
    "titleEn": "Hub 4.1: the Workshop theme",
    "text": "Новый вид по умолчанию: чертёжная бумага в точку, плотные контуры, жёсткие тени, наклейки-значки и рисованные волны под заголовками. Прежний тёмный вид остался как тема «Ночь».",

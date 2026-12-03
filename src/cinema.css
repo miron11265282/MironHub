@@ -1,0 +1,54 @@
+/* Hub 4.2: тема «Кино» */
+html[data-theme=cinema] body{background:var(--bg)}
+html[data-theme=cinema] .h-sec::before{display:none}
+html[data-theme=cinema] .h-sec .stamp{display:none}
+html[data-theme=cinema] .nav svg{color:inherit!important}
+html[data-theme=cinema] .nav.on{background:var(--card2)}
+html[data-theme=cinema] .nav.on svg{color:var(--rust)!important}
+html[data-theme=cinema] .btn.main{background:var(--acc,var(--rust));color:#fff;box-shadow:none;border:0}
+html[data-theme=cinema] .btn.main.play{background:var(--ok);color:#06210f}
+html[data-theme=cinema] .fact{border-top:0!important}
+html[data-theme=cinema] .box,html[data-theme=cinema] .eco-box,html[data-theme=cinema] .side .box,html[data-theme=cinema] .feed36,html[data-theme=cinema] .fact{background:var(--card)!important;box-shadow:none;border:0!important}
+html[data-theme=cinema] .folder,html[data-theme=cinema] .wc3,html[data-theme=cinema] .nc3,html[data-theme=cinema] .lcard{background:var(--card);border:0}
+html[data-theme=cinema] .tabs button.on,html[data-theme=cinema] .tabs3 button.on{border-bottom-color:var(--rust);color:#fff}
+html[data-theme=cinema] .h-sec a{color:var(--rust2)}
+
+html[data-theme=cinema]{--bg:#0b0c0f;--bg2:#101216;--card:#15171c;--card2:#1e2128;--line:#22252c;--line2:#30343d;--ink:#f3f0ea;--ink2:#b9b6af;--mute:#8a8780;--rust:#ff7a2f;--rust2:#ff9a5c;--ok:#5fd39a;--r:14px;--rb:999px;--rc:16px;--sh:none}
+html[data-theme=cinema] #bar{background:transparent;border-bottom:0}
+html[data-theme=cinema] #rail{background:transparent;border-right:0}
+html[data-theme=cinema] #rail:hover,html[data-theme=cinema] #rail:focus-within{background:rgba(11,12,15,.96);box-shadow:20px 0 40px rgba(0,0,0,.6)}
+html[data-theme=cinema] .nav,html[data-theme=cinema] .pl{border-radius:999px 14px 14px 999px}
+html[data-theme=cinema] .nav.on{background:rgba(255,255,255,.1)}
+html[data-theme=cinema] .nav.on::before,html[data-theme=cinema] .pl.on::before{display:none}
+html[data-theme=cinema] .pl img{border-radius:50%}
+html[data-theme=cinema] .acc.nav{background:transparent}
+html[data-theme=cinema] h1,html[data-theme=cinema] h2,html[data-theme=cinema] h3{font-family:var(--disp);font-weight:500;letter-spacing:-.03em}
+html[data-theme=cinema] .h-sec{margin:56px 0 20px}
+html[data-theme=cinema] .h-sec h2{font-size:24px;font-weight:500}
+html[data-theme=cinema] #view{padding:20px 48px 80px}
+html[data-theme=cinema] .car3,html[data-theme=cinema] .hero,html[data-theme=cinema] .pp-top{border:0;border-radius:24px;box-shadow:none}
+html[data-theme=cinema] .car3 h1,html[data-theme=cinema] .hero h1,html[data-theme=cinema] .pp-top h1{font:500 60px/1 var(--disp);letter-spacing:-.04em}
+html[data-theme=cinema] .car3 .sh,html[data-theme=cinema] .hero::after,html[data-theme=cinema] .pp-top::after{background:linear-gradient(0deg,rgba(11,12,15,.96) 0%,rgba(11,12,15,.55) 28%,transparent 62%)}
+html[data-theme=cinema] .car3 .in{left:48px;bottom:160px}
+html[data-theme=cinema] .folder,html[data-theme=cinema] .wc3,html[data-theme=cinema] .nc3{position:relative;background:#000;border-radius:18px;box-shadow:none}
+html[data-theme=cinema] .folder .shot,html[data-theme=cinema] .wc3 .shot,html[data-theme=cinema] .nc3 .shot{aspect-ratio:16/10}
+html[data-theme=cinema] .folder .shot::after,html[data-theme=cinema] .wc3 .shot::after{display:block;height:70%;background:linear-gradient(0deg,rgba(0,0,0,.88),transparent)}
+html[data-theme=cinema] .folder .bd,html[data-theme=cinema] .wc3 .bd,html[data-theme=cinema] .nc3 .bd{position:absolute;left:0;right:0;bottom:0;background:none;border:0;padding:16px 18px;z-index:3}
+html[data-theme=cinema] .nc3 .shot::after{content:"";position:absolute;inset:auto 0 0 0;height:75%;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent)}
+html[data-theme=cinema] .folder h3,html[data-theme=cinema] .wc3 .bd b,html[data-theme=cinema] .nc3 .bd b{font:500 17px var(--disp);color:#fff}
+html[data-theme=cinema] .folder .g,html[data-theme=cinema] .wc3 .bd small,html[data-theme=cinema] .nc3 .bd small{color:rgba(255,255,255,.7)}
+html[data-theme=cinema] .folder:hover,html[data-theme=cinema] .wc3:hover,html[data-theme=cinema] .nc3:hover{transform:scale(1.025)}
+html[data-theme=cinema] .lcard{border-radius:18px}
+html[data-theme=cinema] .folder .badge,html[data-theme=cinema] .nc3 .badge,html[data-theme=cinema] .lcard .badge{border-radius:999px;background:rgba(255,255,255,.16);font-weight:600}
+html[data-theme=cinema] .btn{border:0;background:rgba(255,255,255,.1);border-radius:999px;box-shadow:none;height:44px;padding:0 22px}
+html[data-theme=cinema] .btn:hover{background:rgba(255,255,255,.18);filter:none}
+html[data-theme=cinema] .btn.main{border-radius:999px;background:#f3f0ea;color:#0b0c0f}
+html[data-theme=cinema] .btn.main.play{background:#f3f0ea;color:#0b0c0f}
+html[data-theme=cinema] .box,html[data-theme=cinema] .eco-box,html[data-theme=cinema] .side .box,html[data-theme=cinema] .feed36,html[data-theme=cinema] .fact{background:var(--card)!important;border:0!important;box-shadow:none;border-radius:18px}
+html[data-theme=cinema] .seg{border-radius:999px;border:0;background:var(--card)}html[data-theme=cinema] .seg button{border-radius:999px}
+html[data-theme=cinema] .seg button.on{background:#f3f0ea;color:#0b0c0f}
+html[data-theme=cinema] .tabs,html[data-theme=cinema] .tabs3{border-bottom:0}
+html[data-theme=cinema] .tabs button.on,html[data-theme=cinema] .tabs3 button.on{border-bottom:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px}
+html[data-theme=cinema] .tabs button,html[data-theme=cinema] .tabs3 button{border-radius:999px}
+html[data-theme=cinema] input,html[data-theme=cinema] textarea,html[data-theme=cinema] select{border-radius:999px;background:var(--card);border:0}
+html[data-theme=cinema] textarea{border-radius:16px}

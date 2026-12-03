@@ -205,7 +205,7 @@
     w.append(C.el('div', 'h-sec', `<h2 style="font-size:30px">${t2('Библиотека', 'Library')}</h2>`));
     const tabs = C.el('div', 'tabs3');
     const L31 = window.L31;
-    const TABS = [['hub', 'Miron Hub'], ...(L31 ? L31.tabs().map(k => [k, L31.STORE[k]]) : []), ['own', t2('Другие', 'Other')], ['sep'], ['stats', t2('Статистика', 'Stats')], ['dl', t2('Загрузки', 'Downloads')]];
+    const TABS = [['hub', 'Miron Hub'], ...(L31 ? L31.tabs().map(k => [k, L31.STORE[k]]) : []), ['own', t2('Другие', 'Other')], ['sep'], ['stats', t2('Статистика', 'Stats')], ['dl', t2('Загрузки', 'Downloads')], ...(window.R35 && !/github\.io|^http/.test(location.protocol) ? [['gal', t2('Галерея', 'Gallery')]] : [])];
     TABS.forEach(([k, n]) => {
       if (k === 'sep') { tabs.append(C.el('span', 'grow')); return; }
       const cnt = k === 'hub' ? C.PROJECTS.length : k === 'own' ? (window.LCH ? LCH.custom.length : 0) : L31 && L31.STORE[k] ? L31.items(k).length : null;
@@ -214,6 +214,7 @@
     w.append(tabs);
     if (tab === 'stats') { L31.statsView(w); return w; }
     if (tab === 'dl') { L31.downloadsView(w); return w; }
+    if (tab === 'gal' && window.R35) { R35.galleryView(w); return w; }
     const bar = C.el('div', 'libbar');
     const seg = (opts, key) => { const s = C.el('div', 'seg'); opts.forEach(([v, n]) => { const b = C.el('button', libS[key] === v ? 'on' : '', n); b.onclick = () => { libS[key] = v; saveLib(); C.refresh(); }; s.append(b); }); return s; };
     if (tab === 'hub') bar.append(seg([['all', t2('Все', 'All')], ['inst', t2('Установлено', 'Installed')], ['upd', t2('Есть обновление', 'Has update')], ['no', t2('Не установлено', 'Not installed')]], 'filter'));
@@ -340,7 +341,7 @@
     });
     (window.LCH ? LCH.custom : []).forEach(g => all.push({ g: t2('Игры', 'Games'), n: g.name, s: t2('своя игра', 'own game'), ic: 'pad', f: () => hub.launch(g.id) }));
     if (window.L31) L31.tabs().forEach(k => L31.items(k).forEach(g => all.push({ g: t2('Игры', 'Games'), n: g.name, s: L31.STORE[k], img: g.img, f: () => L31.launch(g) })));
-    [['stats', t2('Статистика игр', 'Game stats')], ['dl', t2('Загрузки', 'Downloads')]].forEach(([tab, n]) => all.push({ g: t2('Страницы', 'Pages'), n, s: '', ic: 'clock', f: () => C.go({ v: 'lib', tab }) }));
+    [['stats', t2('Статистика игр', 'Game stats')], ['dl', t2('Загрузки', 'Downloads')], ['gal', t2('Галерея скриншотов и видео', 'Screenshots and videos')]].forEach(([tab, n]) => all.push({ g: t2('Страницы', 'Pages'), n, s: '', ic: 'clock', f: () => C.go({ v: 'lib', tab }) }));
     [['home', t2('Главная', 'Home'), 'home'], ['lib', t2('Библиотека', 'Library'), 'pad'], ['news', t2('Новости', 'News'), 'note'], ['store', t2('Награды и магазин', 'Rewards and store'), 'star'], ['top', t2('Лидеры', 'Leaders'), 'trophy'], ['friends', t2('Друзья и чат', 'Friends and chat'), 'friends'], ['players', t2('Все игроки', 'All players'), 'globe'], ['settings', t2('Настройки', 'Settings'), 'edit'], ['me', t2('Мой профиль', 'My profile'), 'user']]
       .forEach(([v, n, ic]) => all.push({ g: t2('Страницы', 'Pages'), n, s: '', ic, f: () => C.go({ v }) }));
     all.push({ g: t2('Действия', 'Actions'), n: t2('Большой экран', 'Big screen'), s: t2('для телевизора и геймпада', 'for TV and gamepad'), ic: 'pad', f: bigOpen });

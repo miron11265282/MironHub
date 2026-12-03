@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 3.5: оверлей и запись",
+   "titleEn": "Hub 3.5: overlay and recording",
+   "text": "Длинная запись экрана клавишей Shift+F9 со звуком игры, качество, частота кадров и битрейт выбираются в настройках. Клип можно обрезать прямо в Hub, а скриншоты и клипы переименовать, удалить или показать в папке. Скриншот сразу попадает в буфер обмена, а из оверлея его можно отправить другу одним нажатием. Поверх игры по Shift+F10 показываются процессор, память, видеокарта (NVIDIA) и FPS. В оверлее появились вкладки «Инструменты» с таймером, секундомером, калькулятором и счётчиком монет и опыта за сессию, а также «Радио» с музыкой PhoneLogy. Прозрачность оверлея настраивается, а уведомления во время игры приходят без звука. В библиотеке есть вкладка «Галерея». Клип на YouTube отправляется кнопкой: Hub открывает загрузку и папку с файлом.",
+   "textEn": "Long screen recording with Shift+F9, with game sound; quality, frame rate and bitrate are set in Settings. Clips can be trimmed right in Hub, and screenshots and clips can be renamed, deleted or shown in the folder. A screenshot is copied to the clipboard at once and can be sent to a friend from the overlay in one click. Shift+F10 shows CPU, RAM, GPU (NVIDIA) and FPS over the game. The overlay gets a Tools tab with a timer, stopwatch, calculator and a coin and XP counter for the session, plus a Radio tab with PhoneLogy music. Overlay opacity is adjustable and notifications are silent during a game. The Library has a Gallery tab. A YouTube upload is one button: Hub opens the upload page and the file's folder."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 3.4: экономика",
    "titleEn": "Hub 3.4: economy",
    "text": "Колесо удачи раз в день и кейсы, они открываются только за монеты Hub, шансы написаны прямо на них. Анимированные рамки аватарки и наборы оформления, где тема, обои и звуки идут комплектом: «Снег», «Угли», «Океан». Монеты, карточки и вещи можно дарить друзьям, карточками можно меняться, а лишние продавать на рынке. Есть карточки из фольги, альбом с прогрессом и обмен дубликатов на монеты. Появились испытания недели, витрина дня, скидка 20% по выходным, история покупок и возврат в течение часа. В новогодней части пропуска есть снежная рамка и гирлянда. За отзыв на игру дают 20 монет. Добавлена кнопка «Поддержать автора».",

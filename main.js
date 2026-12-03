@@ -1,5 +1,5 @@
 // Miron Hub — главный процесс
-const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage, session, Notification, globalShortcut, screen, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, nativeTheme, Tray, Menu, nativeImage, session, Notification, globalShortcut, screen, desktopCapturer, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -453,7 +453,7 @@ ipcMain.handle('win', (_, a) => {
 ipcMain.handle('checkHub', () => checkHub(true));
 ipcMain.handle('notify', (_, title, body) => {
   if (win && win.isVisible() && win.isFocused()) return;
-  try { const n = new Notification({ title: String(title).slice(0, 80), body: String(body).slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', showWin); n.show(); } catch {}
+  try { const n = new Notification({ silent: running.size > 0 && state.settings.quietGame !== false, title: String(title).slice(0, 80), body: String(body).slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', showWin); n.show(); } catch {}
   if (win && OS === 'win') win.flashFrame(true);
 });
 ipcMain.handle('focus', () => showWin());
@@ -467,7 +467,8 @@ function hotkeys() {
     try { keysOn = globalShortcut.register(state.settings.ovKey || 'Shift+Tab', toggleOverlay); } catch { keysOn = globalShortcut.register('Shift+Tab', toggleOverlay); }
     globalShortcut.register('Shift+F12', shot);
     if (state.settings.clips) { globalShortcut.register('Shift+F11', saveClip); clipCtl(true); }
-  } else if (!want && keysOn) { clipCtl(false); globalShortcut.unregisterAll(); keysOn = false; }
+    O35.keys();
+  } else if (!want && keysOn) { clipCtl(false); O35.stopAll(); globalShortcut.unregisterAll(); keysOn = false; }
 }
 function gameStats(id) {
   // игры могут писать свои достижения и статистику в общий файл
@@ -509,7 +510,7 @@ async function grabScreen(d, w) {
 async function openOverlay(d) {
   overlay.setBounds(d.bounds);
   const img = await grabScreen(d, 960);
-  overlay.webContents.send('ov', { ...ovPayload(), hub: null, bg: img ? img.toDataURL() : null, key: state.settings.ovKey || 'Shift+Tab', clips: !!state.settings.clips });
+  overlay.webContents.send('ov', { ...ovPayload(), hub: null, bg: img ? img.toDataURL() : null, key: state.settings.ovKey || 'Shift+Tab', clips: !!state.settings.clips, alpha: state.settings.ovAlpha == null ? 1 : state.settings.ovAlpha, rec: O35.recOn, recKey: state.settings.recKey || 'Shift+F9', perf: O35.perf() });
   if (win) win.webContents.send('ovReq');
   overlay.show(); overlay.focus();
 }
@@ -531,6 +532,7 @@ async function shot() {
     const game = [...running.keys()][0] || 'hub';
     const f = path.join(dir, `${game}-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}.png`);
     await fsp.writeFile(f, s.thumbnail.toPNG());
+    if (state.settings.shotClip !== false) try { clipboard.writeImage(s.thumbnail); } catch {}
     if (vis) overlay.show();
     if (overlay) overlay.webContents.send('ovShot', f);
     try { new Notification({ title: 'Miron Hub', body: (state.settings.lang === 'en' ? 'Screenshot saved' : 'Скриншот сохранён') + ': ' + path.basename(f) }).show(); } catch {}
@@ -573,6 +575,17 @@ ipcMain.handle('ovGallery', async () => {
 });
 ipcMain.handle('ovOpenFile', (_, p) => { if (typeof p === 'string' && /Miron Hub/.test(p)) shell.openPath(p); });
 ipcMain.handle('ovClips', () => shell.openPath(path.join(app.getPath('videos'), 'Miron Hub')));
+const O35 = require('./ov35.js')({ app, BrowserWindow, screen, desktopCapturer, clipboard, nativeImage, shell, Notification, globalShortcut, OS, st: () => state, running: () => running, gameStats, win: () => win, overlay: () => overlay });
+ipcMain.handle('o35', (_, op, a, b) => {
+  if (op === 'perf') return O35.perf();
+  if (op === 'hud') return O35.hudToggle(a);
+  if (op === 'rec') return O35.recToggle();
+  if (op === 'recStart') return O35.recStart();
+  if (op === 'recStop') return O35.recStop();
+  if (op === 'gal') return O35.gal(a, b && b.a, b && b.b);
+  return null;
+});
+ipcMain.on('recChunk', (_, buf) => O35.recChunk(buf));
 ipcMain.handle('ovLaunch', (_, id) => { try { launch(id); return true; } catch { return false; } });
 
 // ---------- обновление самого лаунчера ----------

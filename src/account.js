@@ -92,6 +92,10 @@
     ['market_sell', 'cloud', 'Продавец', 'Seller', 'Продай карточку на рынке', 'Sell a card on the market', 15],
     ['week3', 'trophy', 'Неделя закрыта', 'Week cleared', 'Выполни все испытания недели', 'Clear all weekly challenges', 30],
     ['bundle1', 'edit', 'Новый образ', 'New look', 'Примени набор оформления', 'Apply a theme bundle', 10],
+    ['rec1', 'film', 'Режиссёр монтажа', 'Editor', 'Запиши видео из игры', 'Record a game video', 15],
+    ['trim1', 'edit', 'Ножницы', 'Scissors', 'Обрежь клип в Hub', 'Trim a clip in Hub', 10],
+    ['shot_send', 'camera', 'Смотри!', 'Look!', 'Отправь скриншот другу', 'Send a screenshot to a friend', 10],
+    ['ov_tools', 'clock', 'Всё под рукой', 'Everything at hand', 'Включи таймер в оверлее', 'Start a timer in the overlay', 5],
     ['custom1', 'plus', 'Своя полка', 'Own shelf', 'Добавь в Hub свою игру', 'Add your own game to Hub', 20],
     ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', 'Открой Hub с 25 декабря по 10 января', 'Open Hub between Dec 25 and Jan 10', 40]
   ];

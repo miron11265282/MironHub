@@ -94,5 +94,5 @@
     const rb = el('button', 'sw' + (S.radio !== false ? ' on' : '')); rb.onclick = () => setS({ radio: S.radio === false });
     s.append(item(t2('Радио PhoneLogy', 'PhoneLogy radio'), t2(`${TRACKS.length} песен из игры, плеер слева внизу. Нужен интернет`, `${TRACKS.length} songs from the game, player at bottom left. Needs internet`), rb));
   }
-  window.VIS = { apply, settings, THEMES };
+  window.VIS = { apply, settings, THEMES, radio: { toggle() { if (radio && !radio.paused) radio.pause(); else play(rIdx < 0 ? Math.floor(Math.random() * TRACKS.length) : rIdx, true); }, next() { play(Math.floor(Math.random() * TRACKS.length)); }, vol(v) { if (radio) radio.volume = Math.max(0, Math.min(1, v)); }, now: () => ({ on: !!(radio && !radio.paused), name: rIdx >= 0 ? nice(TRACKS[rIdx]) : '', vol: radio ? radio.volume : .45 }) } };
 })();

@@ -394,6 +394,7 @@
     LCH.settings(s, item, seg, setS, el, B);
     L31.settings(s, item, seg, setS, B);
     if (!WEB() || navigator.mediaDevices) C33.settings(s, item, seg);
+    if (!WEB()) R35.settings(s, item, seg, setS);
     const sw = el('button', 'sw' + (B.settings.hideOnPlay ? ' on' : '')); sw.onclick = () => setS({ hideOnPlay: !B.settings.hideOnPlay });
     s.append(item(t('hide'), t('hideS'), sw));
     const tg = (k, title, sub) => { const b = el('button', 'sw' + (B.settings[k] ? ' on' : '')); b.onclick = () => { sfx.toggle(); setS({ [k]: !B.settings[k] }); }; s.append(item(title, sub, b)); };
@@ -512,7 +513,7 @@
       if (d.st === 'ready') { u.innerHTML = `${t('hubReady')} ${escHTML(d.v || '')}`; const b = el('button', '', t('restart')); b.onclick = () => hub.hubRestart(); u.append(b); }
     });
     $('.brand').onclick = () => ACC.track('logo');
-    hub.on('ovReq', () => hub.ovData(ACC.ovData()));
+    hub.on('ovReq', () => hub.ovData({ ...ACC.ovData(), ...(window.R35 ? R35.ovExtra() : {}) }));
     // клипы: два рекордера со сдвигом 15 с, каждый перезапускается раз в 30 с → всегда есть 15–30 с последних кадров
     let clipStream = null, recs = [], clipT = null;
     const newRec = () => { const r = { mr: new MediaRecorder(clipStream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 6e6 }), chunks: [], t0: Date.now() }; r.mr.ondataavailable = e => e.data.size && r.chunks.push(e.data); r.mr.start(1000); return r; };
@@ -535,11 +536,12 @@
       if (x.kind === 'send') { await ACC.quickSend(x.to, x.body); hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } }); }
       if (x.kind === 'thread') hub.ovData({ ...ACC.ovData(), thread: { id: x.to, msgs: await ACC.lastMsgs(x.to) } });
       if (x.kind === 'call') { hub.focus(); ACC.call(x.to); }
+      if (window.R35) R35.ovAct(x);
     });
     ACC.init({ el, $, t, L, toast, escHTML, PROJECTS, P, info, go, refresh: () => refresh(), rail: () => renderRail(), cur: () => cur });
-    const ctx3 = { el, L, t, info, prog, PROJECTS, P, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur, setS: o => setS(o) };
+    const ctx3 = { el, L, t, info, prog, PROJECTS, P, pname, mainBtn, go, ago, dur, escHTML, ico, hasUpd, feed, toast, showHidden: false, refresh: () => refresh(), launch: p => doLaunch(p), install: p => doInstall(p), reload: id => load(id).then(() => refresh()).catch(() => {}), os: () => B.os, cur: () => cur, setS: o => setS(o), S: () => B.settings };
     if (window.E34) E34.init(ctx3);
-    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3);
+    H3.init(ctx3); L31.init(ctx3); P32.init(Object.assign({}, ctx3, { P, escHTML })); C33.init(ctx3); R35.init(ctx3);
     if (window.FUN) FUN.eggs();
     LCH.init({ el, L, toast, escHTML, go, refresh: () => refresh(), rail: () => renderRail(), reinstall: id => { const p = P(id); if (p && info[id] && info[id].asset) doInstall(p); } });
     await LCH.loadCustom();

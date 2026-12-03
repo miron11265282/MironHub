@@ -72,7 +72,7 @@
   // ---------- центр: вкладки ----------
   function tabs() {
     const unread = (H && H.friends || []).reduce((a, f) => a + (f.unread || 0), 0);
-    const T = [['friends', 'friends', t('Друзья', 'Friends'), unread], ['web', 'globe', t('Браузер', 'Browser')], ['notes', 'note', t('Заметки', 'Notes')], ['gallery', 'image', t('Галерея', 'Gallery')]];
+    const T = [['friends', 'friends', t('Друзья', 'Friends'), unread], ['web', 'globe', t('Браузер', 'Browser')], ['notes', 'note', t('Заметки', 'Notes')], ['tools', 'clock', t('Инструменты', 'Tools')], ['radio', 'note', t('Радио', 'Radio')], ['gallery', 'image', t('Галерея', 'Gallery')]];
     const n = $('#tabs'); n.innerHTML = '';
     T.forEach(([k, i, name, badge]) => { const b = el('button', tab === k ? 'on' : '', `${I(i)}${name}${badge ? `<em>${badge}</em>` : ''}`); b.onclick = () => { tab = k; sfx.click(); mid(); }; n.append(b); });
   }
@@ -82,6 +82,8 @@
     if (tab === 'friends') return friendsPane(P);
     if (tab === 'web') return webPane(P);
     if (tab === 'notes') { P.className = 'notes'; const ta = el('textarea'); const k = 'ovNote_' + G().id; ta.value = localStorage.getItem(k) || ''; ta.placeholder = t('Заметки к ', 'Notes for ') + G().name + t(': коды, планы, подсказки…', ': codes, plans, hints…'); ta.oninput = () => localStorage.setItem(k, ta.value); ta.onkeydown = e => e.stopPropagation(); P.append(ta); setTimeout(() => ta.focus(), 50); return; }
+    if (tab === 'tools') return toolsPane(P);
+    if (tab === 'radio') return radioPane(P);
     if (tab === 'gallery') return galleryPane(P);
   }
   function friendsPane(P) {
@@ -137,6 +139,65 @@
     const f = el('iframe'); f.src = site.url; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms'); f.referrerPolicy = 'no-referrer';
     P.append(f);
   }
+  // ---------- инструменты: таймер, секундомер, калькулятор, показатели ПК ----------
+  let tm = JSON.parse(localStorage.getItem('ovTimer') || '{}'), calcS = '';
+  const tmLeft = () => (tm.end ? Math.max(0, tm.end - Date.now()) : tm.left || 0);
+  function toolsPane(P) {
+    P.className = 'tools35';
+    const sess = (H && H.sess) || D.sess || { coins: 0, xp: 0, ach: 0 };
+    const sb = el('div', 'tb35', `<div class="cap">${t('За эту сессию', 'This session')}</div><div class="chips"><div class="chip"><b>${sess.coins >= 0 ? '+' : ''}${sess.coins}</b><small>${t('монет', 'coins')}</small></div><div class="chip"><b>${sess.xp >= 0 ? '+' : ''}${sess.xp}</b><small>XP</small></div><div class="chip"><b>${sess.ach}</b><small>${t('достижений', 'achievements')}</small></div></div>`);
+    P.append(sb);
+    const pf = D.perf || {};
+    const pb = el('div', 'tb35', `<div class="cap">${t('Компьютер', 'Computer')}</div><div class="chips"><div class="chip"><b id="pcpu">${pf.cpu != null ? pf.cpu + '%' : '—'}</b><small>CPU</small></div><div class="chip"><b id="pram">${pf.ram != null ? pf.ram + '%' : '—'}</b><small>RAM</small></div>${pf.gpu ? `<div class="chip"><b>${pf.gpu.load}%</b><small>GPU</small></div><div class="chip"><b>${pf.gpu.temp}°</b><small>${t('темп.', 'temp')}</small></div>` : ''}</div>`);
+    const hb = el('button', 'b', t('Показатели поверх игры (Shift+F10)', 'Stats over the game (Shift+F10)')); hb.onclick = () => hub.o35('hud'); pb.append(hb);
+    const rb = el('button', 'b' + (D.rec ? ' acc' : ''), I('film') + (D.rec ? t('Остановить запись', 'Stop recording') : t('Записать видео', 'Record video')) + ` <kbd>${esc(D.recKey || 'Shift+F9')}</kbd>`); rb.onclick = () => { hub.ovAct({ kind: 'rec' }); D.rec = !D.rec; setTimeout(mid, 300); }; pb.append(rb);
+    P.append(pb);
+    // таймер
+    const tb = el('div', 'tb35', `<div class="cap">${t('Таймер и секундомер', 'Timer and stopwatch')}</div>`);
+    const disp = el('div', 'big', '0:00'), row = el('div', 'brow');
+    const upd = () => { if (!disp.isConnected) return; const l = tm.mode === 'sw' ? (tm.end ? Date.now() - tm.t0 : tm.left || 0) : tmLeft(); disp.textContent = hms(l); if (tm.mode !== 'sw' && tm.end && l <= 0) { tm = {}; localStorage.removeItem('ovTimer'); sfx.done(); disp.textContent = t('Время!', 'Time!'); } };
+    const start = (mode, ms) => { tm = mode === 'sw' ? { mode, t0: Date.now(), end: 1 } : { mode, end: Date.now() + ms }; localStorage.setItem('ovTimer', JSON.stringify(tm)); sfx.click(); hub.ovAct({ kind: 'tool' }); mid(); };
+    [[5, '5'], [15, '15'], [30, '30'], [60, '60']].forEach(([m, n]) => { const b = el('button', 'b', n + t(' мин', ' min')); b.onclick = () => start('t', m * 60000); row.append(b); });
+    const sw = el('button', 'b', t('Секундомер', 'Stopwatch')); sw.onclick = () => start('sw');
+    const st = el('button', 'b', t('Сброс', 'Reset')); st.onclick = () => { tm = {}; localStorage.removeItem('ovTimer'); mid(); };
+    row.append(sw, st); tb.append(disp, row); P.append(tb);
+    clearInterval(toolsPane.t); toolsPane.t = setInterval(upd, 250); upd();
+    // калькулятор
+    const cb = el('div', 'tb35 calc', `<div class="cap">${t('Калькулятор', 'Calculator')}</div>`);
+    const scr = el('div', 'scr', esc(calcS || '0')); cb.append(scr);
+    const pad = el('div', 'pad');
+    const press = k => {
+      if (k === 'C') calcS = ''; else if (k === '⌫') calcS = calcS.slice(0, -1);
+      else if (k === '=') { const v = calc(calcS); calcS = v == null ? '' : String(Math.round(v * 1e6) / 1e6); }
+      else calcS += k;
+      scr.textContent = calcS || '0';
+    };
+    ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '0', '.', '%', '+', 'C', '(', ')', '⌫'].forEach(k => { const b = el('button', 'k', k); b.onclick = () => press(k); pad.append(b); });
+    const eq = el('button', 'k eq', '='); eq.onclick = () => press('='); pad.append(eq);
+    cb.append(pad); P.append(cb);
+  }
+  // калькулятор без eval: + - * / скобки проценты
+  function calc(src) {
+    const tk = src.match(/\d+(?:\.\d+)?|[-+*/()%]/g) || []; let i = 0;
+    const prim = () => { const x = tk[i++]; if (x === '(') { const v = sum(); i++; return v; } if (x === '-') return -prim(); if (x == null || /[+*/)%]/.test(x)) throw 0; let v = +x; while (tk[i] === '%') { i++; v /= 100; } return v; };
+    const mul = () => { let v = prim(); while (tk[i] === '*' || tk[i] === '/') { const o = tk[i++], r = prim(); v = o === '*' ? v * r : v / r; } return v; };
+    const sum = () => { let v = mul(); while (tk[i] === '+' || tk[i] === '-') { const o = tk[i++], r = mul(); v = o === '+' ? v + r : v - r; } return v; };
+    try { const v = sum(); return isFinite(v) && i >= tk.length ? v : null; } catch { return null; }
+  }
+  // ---------- радио PhoneLogy поверх игры ----------
+  function radioPane(P) {
+    P.className = 'radio35';
+    const r = D.radio || { on: false, name: '', vol: .45 };
+    const b = el('div', 'rb35', `<div class="cap">${t('Радио PhoneLogy', 'PhoneLogy radio')}</div><div class="big">${esc(r.name || t('Музыка из мастерской', 'Workshop music'))}</div>`);
+    const row = el('div', 'brow');
+    const pl = el('button', 'b acc', r.on ? t('Пауза', 'Pause') : t('Играть', 'Play')); pl.onclick = () => { hub.ovAct({ kind: 'radio', op: 'toggle' }); sfx.click(); };
+    const nx = el('button', 'b', t('Следующий трек', 'Next track')); nx.onclick = () => { hub.ovAct({ kind: 'radio', op: 'next' }); sfx.click(); };
+    row.append(pl, nx); b.append(row);
+    const v = el('input'); v.type = 'range'; v.min = 0; v.max = 1; v.step = .05; v.value = r.vol; v.oninput = () => hub.ovAct({ kind: 'radio', op: 'vol', v: +v.value }); v.onkeydown = e => e.stopPropagation();
+    b.append(el('div', 'vol', `<span>${t('Громкость', 'Volume')}</span>`)); b.lastChild.append(v);
+    b.append(el('p', 'fine', t('Музыка играет в окне Hub и слышна поверх игры. Нужен интернет.', 'The music plays in the Hub window and is heard over the game. Needs internet.')));
+    P.append(b);
+  }
   async function galleryPane(P) {
     const row = el('div', 'brow');
     const s1 = el('button', 'b acc', I('camera') + t('Скриншот', 'Screenshot')); s1.onclick = doShot;
@@ -147,7 +208,7 @@
     const g = el('div', 'gal'); P.append(g);
     gallery = await hub.ovGallery().catch(() => []);
     if (!gallery.length) g.append(el('div', 'empty', `${I('image')}${t('Здесь появятся скриншоты (Shift+F12) и клипы (Shift+F11).', 'Screenshots (Shift+F12) and clips (Shift+F11) show up here.')}`));
-    gallery.forEach(x => { const d = el('div', '', x.kind === 'clip' ? `<video src="${esc(x.url)}" muted preload="metadata"></video><small>${I('film')}${esc(x.name)}</small>` : `<img src="${esc(x.url)}" alt=""><small>${esc(x.name)}</small>`); d.onclick = () => hub.ovOpenFile(x.path); if (x.kind === 'clip') { d.onmouseenter = () => d.firstChild.play().catch(() => {}); d.onmouseleave = () => d.firstChild.pause(); } g.append(d); });
+    gallery.forEach(x => { const d = el('div', 'gi', x.kind === 'clip' ? `<video src="${esc(x.url)}" muted preload="metadata"></video><small>${I('film')}${esc(x.name)}</small>` : `<img src="${esc(x.url)}" alt=""><small>${esc(x.name)}</small>`); d.onclick = () => hub.ovOpenFile(x.path); if (x.kind === 'shot' && H && H.friends && H.friends.length) { const f = (H.friends.find(z => thread && z.id === thread.id) || H.friends[0]); const sb = el('button', 'sendb', I('send')); sb.title = t('Отправить другу: ', 'Send to ') + f.nick; sb.onclick = e => { e.stopPropagation(); hub.ovAct({ kind: 'sendShot', to: f.id, path: x.path }); sb.classList.add('ok'); sfx.msg(); }; d.append(sb); } if (x.kind === 'clip') { d.onmouseenter = () => d.firstChild.play().catch(() => {}); d.onmouseleave = () => d.firstChild.pause(); } g.append(d); });
   }
   // ---------- док ----------
   function dock() {
@@ -179,6 +240,7 @@
     D = d; openAt = Date.now(); invited = {};
     document.documentElement.dataset.l = d.lang;
     $('#bgshot').style.backgroundImage = d.bg ? `url(${d.bg})` : '';
+    document.documentElement.style.setProperty('--ova', d.alpha == null ? 1 : d.alpha);
     drawAll();
     clearInterval(tick); tick = setInterval(clock, 1000);
     clearInterval(statT); statT = setInterval(async () => { const s = await hub.ovStats().catch(() => null); if (s && s.games[0] && D.games[0] && JSON.stringify(s.games[0].stats) !== JSON.stringify(D.games[0].stats)) { D.games[0].stats = s.games[0].stats; left(); } }, 3000);
@@ -192,10 +254,13 @@
     if (d.msg && thread && d.msg.from === thread.id && thread.msgs) thread.msgs = [...thread.msgs, { mine: false, body: d.msg.body }];
     const a = document.activeElement, v = a && a.tagName === 'INPUT' ? a.value : null;
     if (tab === 'friends') mid(); else tabs();
+    if (d.radio) D.radio = d.radio; if (d.sess) D.sess = d.sess; if (d.rec != null) D.rec = d.rec;
+    if (tab === 'radio') mid();
     right(); if (!(D.games[0] && D.games[0].stats && D.games[0].stats.achievements)) left();
     if (v != null) { const n = document.querySelector('.send input'); if (n) { n.value = v; n.focus(); } }
   });
-  hub.on('ovHide', () => { $('#ov').classList.remove('on'); clearInterval(tick); clearInterval(statT); });
+  hub.on('rec', r => { D.rec = !!r.on; if (tab === 'tools') mid(); });
+  hub.on('ovHide', () => { clearInterval(toolsPane.t); $('#ov').classList.remove('on'); clearInterval(tick); clearInterval(statT); });
   hub.on('ovShot', () => { if (tab === 'gallery') mid(); });
   hub.on('ovClip', () => { sfx.done(); if (tab === 'gallery') mid(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });

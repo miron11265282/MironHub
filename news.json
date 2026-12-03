@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 4.0: новый дизайн",
+   "titleEn": "Hub 4.0: new design",
+   "text": "Hub переделан целиком: графит с синим подтоном, чистый оранжевый, шрифты Unbounded и Onest, игры в виде капсул как в Steam. Боковая панель стала узкой и плавно раскрывается при наведении.",
+   "textEn": "Hub is redesigned: blue-tinted graphite, a clean orange, Unbounded and Onest fonts and Steam-style game capsules. The side panel is now slim and smoothly expands on hover."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 3.6: сообщество",
    "titleEn": "Hub 3.6: community",
    "text": "У каждой игры появились форум, мастерская модов с оценками и комментариями и ссылка на вики. На главной — лента друзей и голосования «что делать дальше».",

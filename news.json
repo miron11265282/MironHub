@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 4.0.1: светлее и ярче",
+   "titleEn": "Hub 4.0.1: lighter and brighter",
+   "text": "Дизайн стал светлее: сине-фиолетовый фон с тёплыми цветными отсветами, у каждой иконки и раздела свой цвет, карточки игр окрашиваются в цвет проекта.",
+   "textEn": "The design is lighter: an indigo background with warm colour washes, a colour for every icon and section, and game cards tinted in each project colour."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 4.0: новый дизайн",
    "titleEn": "Hub 4.0: new design",
    "text": "Hub переделан целиком: графит с синим подтоном, чистый оранжевый, шрифты Unbounded и Onest, игры в виде капсул как в Steam. Боковая панель стала узкой и плавно раскрывается при наведении.",

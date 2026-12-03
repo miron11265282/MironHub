@@ -145,3 +145,60 @@ input,textarea,select{border-radius:var(--rb)}
 #rail:not(:hover):not(:focus-within) #radio button:not(:first-of-type){display:none}
 #rail:not(:hover):not(:focus-within) #radio{padding:6px 0;justify-content:center}
 .cgmini{width:34px;height:34px;border-radius:9px;background:var(--card2);display:grid;place-items:center;font-weight:700;flex:none;box-shadow:0 0 0 1px var(--line2)}
+
+/* 4.0.2: светлее и ярче — «закатная витрина» */
+:root,html[data-theme=dark]{
+  --bg:#141b2e;--bg2:#19223a;--card:#1f2a47;--card2:#293762;--line:#2f3d66;--line2:#41527f;
+  --ink:#f4f7ff;--ink2:#bac6e0;--mute:#8797bb;--rust:#ff6f2c;--rust2:#ff9a5c;--ok:#3fd49a;
+  --sh:0 16px 32px -20px rgba(6,10,26,.75);
+  --c1:#ff6f2c;--c2:#8b6cff;--c3:#25c8c0;--c4:#ffc24a;--c5:#ff5f8f;
+}
+body{background:
+  radial-gradient(900px 520px at 12% -6%,rgba(255,111,44,.20),transparent 60%),
+  radial-gradient(800px 520px at 92% 0%,rgba(139,108,255,.20),transparent 60%),
+  radial-gradient(900px 600px at 70% 108%,rgba(37,200,192,.13),transparent 60%),
+  var(--bg);background-attachment:fixed}
+#bar{background:rgba(20,27,46,.92)}
+#rail{background:#121930;border-right-color:var(--line)}
+#rail:hover,#rail:focus-within{background:#17203c}
+.nav svg{transition:color .2s,transform .25s}
+.nav[data-go=home] svg{color:var(--c1)}.nav[data-go=lib] svg{color:var(--c2)}.nav[data-go=news] svg{color:var(--c3)}
+.nav[data-go=store] svg{color:var(--c4)}.nav[data-go=top] svg{color:#ffd86b}.nav[data-go=friends] svg{color:var(--c5)}.nav[data-go=settings] svg{color:var(--ink2)}
+.nav:hover svg{transform:scale(1.12)}
+.nav.on{background:linear-gradient(90deg,rgba(255,111,44,.22),rgba(255,111,44,.04))}
+.nav.on::before,.pl.on::before{background:linear-gradient(var(--c1),var(--c5))}
+.h-sec h2{font-size:20px}
+.h-sec::before{content:"";width:6px;height:22px;border-radius:4px;background:linear-gradient(var(--c1),var(--c5));flex:none;align-self:center}
+.h-sec:nth-of-type(3n+2)::before{background:linear-gradient(var(--c2),var(--c3))}
+.h-sec:nth-of-type(3n)::before{background:linear-gradient(var(--c4),var(--c1))}
+.btn.main{background:linear-gradient(135deg,var(--acc,var(--rust)),color-mix(in srgb,var(--acc,var(--rust)) 70%,#ff4d8d));box-shadow:0 12px 24px -12px var(--acc,var(--rust))}
+.btn{background:var(--card2);border-color:var(--line2)}
+.folder,.wc3,.nc3,.lcard{background:color-mix(in srgb,var(--acc,#41527f) 14%,var(--card));box-shadow:0 18px 34px -20px rgba(5,8,24,.85)}
+.folder:hover,.wc3:hover,.nc3:hover,.lcard:hover{box-shadow:0 26px 40px -18px color-mix(in srgb,var(--acc,#000) 55%,#050818)}
+.folder .shot::after,.wc3 .shot::after,.lcard .shot::after{background:linear-gradient(0deg,color-mix(in srgb,var(--acc,#1f2a47) 40%,#0b1226),transparent)}
+.car3,.hero,.pp-top{box-shadow:0 34px 60px -30px rgba(5,8,24,.9)}
+.car3 .sh,.hero::after,.pp-top::after{background:linear-gradient(90deg,rgba(15,20,40,.9) 0%,rgba(15,20,40,.55) 38%,rgba(15,20,40,0) 70%),linear-gradient(0deg,rgba(15,20,40,.95) 0%,rgba(15,20,40,.5) 22%,transparent 50%)}
+.box,.eco-box,.fact,.side .box,.fact,.feed36{background:var(--card)!important}
+.fact{border-top:3px solid var(--rust)!important}.fact:nth-child(2){border-top-color:var(--c2)!important}.fact:nth-child(3){border-top-color:var(--c3)!important}.fact:nth-child(4){border-top-color:var(--c4)!important}
+.tabs button.on,.tabs3 button.on{border-bottom-color:var(--c1);color:#fff}
+.seg{background:var(--bg2)}.seg button.on{background:var(--card2)}
+.h-sec .stamp{background:linear-gradient(135deg,var(--c1),var(--c5));color:#fff}
+input,textarea,select{background:var(--bg2)}
+.modal{background:rgba(10,14,32,.7)}
+body::after{background:rgba(8,12,30,.5)}
+.pl img{box-shadow:0 0 0 1px var(--line2)}
+.h3clock .g{font-family:var(--disp);letter-spacing:-.02em}
+
+/* 4.0.3: ещё светлее */
+:root,html[data-theme=dark]{--bg:#1a2242;--bg2:#202a52;--card:#28356a;--card2:#34447f;--line:#3b4c8a;--line2:#4c5fa3;--mute:#9bacd6;--ink2:#c8d3ee}
+body{background:
+  radial-gradient(1000px 600px at 8% -10%,rgba(255,120,50,.38),transparent 62%),
+  radial-gradient(900px 600px at 96% -4%,rgba(150,110,255,.38),transparent 62%),
+  radial-gradient(1000px 700px at 72% 112%,rgba(40,210,200,.24),transparent 62%),
+  var(--bg);background-attachment:fixed}
+#bar{background:rgba(26,34,66,.9)}
+#rail{background:#151c3a}#rail:hover,#rail:focus-within{background:#1b2448}
+.car3 .sh,.hero::after,.pp-top::after{background:linear-gradient(90deg,rgba(18,24,52,.82) 0%,rgba(18,24,52,.4) 34%,rgba(18,24,52,0) 62%),linear-gradient(0deg,rgba(18,24,52,.92) 0%,rgba(18,24,52,.4) 20%,transparent 46%)}
+.folder,.wc3,.nc3,.lcard{background:color-mix(in srgb,var(--acc,#6a7cc0) 18%,var(--card))}
+.btn{background:var(--card2)}
+.nav.on{background:linear-gradient(90deg,rgba(255,120,50,.3),rgba(255,120,50,.05))}

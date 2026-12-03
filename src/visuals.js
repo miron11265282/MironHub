@@ -2,7 +2,7 @@
 (function () {
   let S = {}, wallT = null, raf = 0, radio = null, rIdx = -1, L = () => false;
   const t2 = (ru, en) => (L() ? en : ru);
-  const THEMES = [['dark', 'Графит', 'Graphite'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
+  const THEMES = [['craft', 'Мастерская', 'Workshop'], ['dark', 'Ночь', 'Night'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
   const themeOk = z => !z[3] || (window.ECO && ECO.own('theme:' + z[0]));
   const SHOTS = ['phonelogy', 'flashlab', 'techshop', 'techverse', 'x_desk', 'x_service', 'x_city', 'x_garage'];
   const MUSIC = 'https://miron11265282.github.io/PhoneLogy-Miron1126/play/music/';
@@ -78,7 +78,7 @@
   // ---------- применение ----------
   function apply(s, lang) {
     S = s || {}; if (lang) L = lang;
-    const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'dark';
+    const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'craft';
     document.documentElement.dataset.theme = th;
     document.body.classList.toggle('compact', !!S.compact);
     sfx.pack && sfx.pack(S.spack || 'classic');

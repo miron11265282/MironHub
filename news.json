@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-03",
+   "title": "Hub 4.1: тема «Мастерская»",
+   "titleEn": "Hub 4.1: the Workshop theme",
+   "text": "Новый вид по умолчанию: чертёжная бумага в точку, плотные контуры, жёсткие тени, наклейки-значки и рисованные волны под заголовками. Прежний тёмный вид остался как тема «Ночь».",
+   "textEn": "A new default look: dotted drafting paper, bold outlines, hard shadows, sticker badges and hand-drawn waves under headings. The previous dark look stays as the Night theme."
+  },
+  {
+   "date": "2026-12-03",
    "title": "Hub 4.0.1: светлее и ярче",
    "titleEn": "Hub 4.0.1: lighter and brighter",
    "text": "Дизайн стал светлее: сине-фиолетовый фон с тёплыми цветными отсветами, у каждой иконки и раздела свой цвет, карточки игр окрашиваются в цвет проекта.",

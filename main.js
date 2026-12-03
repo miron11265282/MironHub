@@ -14,7 +14,7 @@ const P = id => PROJECTS.find(p => p.id === id);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
-let state = { installed: {}, settings: { lang: 'ru', theme: 'dark', dir: '', tray: true, autostart: false, sound: true, splash: true }, seen: {} };
+let state = { installed: {}, settings: { lang: 'ru', theme: 'craft', dir: '', tray: true, autostart: false, sound: true, splash: true }, seen: {} };
 let tray = null, quitting = false;
 const running = new Map();
 const busy = new Map();
@@ -22,7 +22,7 @@ const busy = new Map();
 // ---------- хранилище ----------
 const STATE = () => path.join(UD(), 'hub-state.json');
 function loadState() {
-  try { const s = JSON.parse(fs.readFileSync(STATE(), 'utf8')); state = { ...state, ...s, settings: { ...state.settings, ...s.settings } }; } catch {}
+  try { const s = JSON.parse(fs.readFileSync(STATE(), 'utf8')); state = { ...state, ...s, settings: { ...state.settings, ...s.settings } }; if (!state.settings.themeMig4) { state.settings.themeMig4 = 1; if (state.settings.theme === 'dark') state.settings.theme = 'craft'; } } catch {}
 }
 let saveT = null;
 function saveState() {
@@ -429,7 +429,7 @@ ipcMain.handle('folder', (_, id) => { const it = state.installed[id]; shell.open
 ipcMain.handle('open', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('settings', (_, s) => {
   state.settings = { ...state.settings, ...s }; saveState();
-  if (s.theme) nativeTheme.themeSource = ['light', 'paper'].includes(s.theme) ? 'light' : 'dark';
+  if (s.theme) nativeTheme.themeSource = ['light', 'paper', 'craft'].includes(s.theme) ? 'light' : 'dark';
   if ('autostart' in s) applyAutostart();
   if ('tray' in s || 'lang' in s) makeTray();
   if ('overlay' in s || 'ovKey' in s || 'clips' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }
@@ -610,10 +610,10 @@ ipcMain.handle('hubRestart', () => { if (updater) updater.quitAndInstall(false, 
 
 // ---------- окно ----------
 function createWindow() {
-  nativeTheme.themeSource = state.settings.theme === 'light' ? 'light' : 'dark';
+  nativeTheme.themeSource = ['light', 'paper', 'craft'].includes(state.settings.theme) ? 'light' : 'dark';
   win = new BrowserWindow({
     width: 1240, height: 780, minWidth: 980, minHeight: 620,
-    frame: false, show: false, backgroundColor: state.settings.theme === 'light' ? '#f3e9d8' : '#17130f',
+    frame: false, show: false, backgroundColor: state.settings.theme === 'craft' ? '#e9edf2' : state.settings.theme === 'light' ? '#f3e9d8' : '#1a2242',
     title: 'Miron Hub', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });

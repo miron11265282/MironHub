@@ -16,7 +16,7 @@
     ['h10', 'clock', '10 часов в играх', '10 hours played', d => d.min >= 600], ['h100', 'clock', '100 часов в играх', '100 hours played', d => d.min >= 6000],
     ['a10', 'trophy', '10 достижений', '10 achievements', d => d.n >= 10], ['a25', 'trophy', '25 достижений', '25 achievements', d => d.n >= 25],
     ['pioneer', 'flag', 'Первопроходец', 'Pioneer', d => d.has('pioneer')], ['ev_hub2', 'flag', 'Запуск Hub 2', 'Hub 2 launch', d => d.has('ev_hub2')], ['ev_ny27', 'star', 'Новый 2027', 'New Year 2027', d => d.has('ev_ny27')],
-    ['all6', 'pad', 'Все шесть проектов', 'All six projects', d => C.PROJECTS.every(p => d.games[p.id] > 0)]
+    ['all6', 'pad', 'Все шесть проектов', 'All six projects', d => ['phonelogy', 'flashlab', 'techshop', 'numerology', 'mess', 'techverse'].every(id => d.games[id] > 0)]
   ];
   const shotOf = id => { if (/^v_/.test(id)) id = id.slice(2); if (/^x_[a-z]+$/.test(id)) return 'img/shots/' + id + '.jpg'; const p = C.P(id); return p ? p.shot : ''; };
 

@@ -91,6 +91,19 @@
         linux: [[/\.AppImage$/i, 'appimage']],
         mac: [[/Mac-{arch}\.dmg$/i, 'dmg']]
       }
+    },
+    {
+      id: 'cooking', no: '08', name: 'CookingMiron1126', repo: 'miron11265282/CookingMiron1126',
+      color: '#d8402b', img: 'img/cooking.jpg', exe: /cooking ?miron/i,
+      genre: ['Игра · уютная готовка', 'Game · cozy cooking'],
+      text: ['Бабушкино кафе в маленьком городе: режь, жарь и вари мышью, корми гостей без таймеров. 165 блюд из 12 кухонь, сюжет, город, огород и обмен рецептами онлайн.',
+        'Grandma’s cafe in a small town: chop, fry and boil with the mouse and feed guests with no timers. 165 dishes from 12 cuisines, a story, a town, a garden and online recipe swaps.'],
+      site: IO + 'CookingMiron1126/',
+      assets: {
+        win: [[/Portable\.exe$/i, 'portable'], [/Setup\.exe$/i, 'setup']],
+        linux: [[/\.AppImage$/i, 'appimage']],
+        mac: [[/-{arch}\.zip$/i, 'app-zip'], [/-{arch}\.dmg$/i, 'dmg']]
+      }
     }
   ];
   const LINKS = {

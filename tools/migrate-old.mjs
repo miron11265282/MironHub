@@ -34,9 +34,9 @@ async function copyTable(schema, table) {
   const full = id(schema) + '.' + id(table);
   let off = 0, rows = 0, added = 0;
   for (;;) {
-    const [{ j }] = await q(OLD, `select coalesce(json_agg(t), '[]'::json)::text as j from (select ${list} from ${full} order by 1 offset ${off} limit ${CHUNK}) t`);
+    const [{ j }] = await q(OLD, `select coalesce(json_agg(t), '[]'::json)::text as j from (select ${list} from ${full} order by ctid offset ${off} limit ${CHUNK}) t`);
     const data = JSON.parse(j); if (!data.length) break;
-    const text = j.split(OLD).join(NEW);
+    const text = j.split(`https://${OLD}.supabase.co`).join(`https://${NEW}.supabase.co`); // только адреса проекта, не любой текст
     let tag = 'm' + Math.random().toString(36).slice(2, 10); while (text.includes('$' + tag + '$')) tag += 'x';
     const res = await q(NEW, `with ins as (insert into ${full} (${list})${over} select ${list} from json_populate_recordset(null::${full}, $${tag}$${text}$${tag}$::json) on conflict do nothing returning 1) select count(*)::int as n from ins`);
     rows += data.length; added += res[0].n; off += data.length;
@@ -86,7 +86,7 @@ const [po, pn] = [await listPublic(OLD), await listPublic(NEW)];
 const inNew = new Set(pn.map(x => x.t));
 const pub = po.map(x => x.t).filter(t => inNew.has(t) && t !== 'miron_handoffs');
 const missing = po.map(x => x.t).filter(t => !inNew.has(t));
-if (missing.length) console.log('::warning::В новом проекте нет таблиц (их нет в общей схеме, не переношу): ' + missing.join(', '));
+if (missing.length) { console.log('::error::В новом проекте нет таблиц, сначала добавь их в supabase/migrations: ' + missing.join(', ')); process.exit(1); }
 
 let todo = [...auth.map(t => ['auth', t]), ...pub.map(t => ['public', t])], report = [], failed = [];
 // несколько проходов: таблица, которая ссылается на ещё не перенесённую, переносится в следующем

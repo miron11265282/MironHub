@@ -652,14 +652,23 @@ function makeTray() {
   ]));
 }
 app.on('before-quit', () => { quitting = true; });
-app.on('second-instance', showWin);
+// ссылки mironhub://open/<id> с сайтов открывают страницу игры в Hub
+let pendingLink = process.argv.find(a => /^mironhub:\/\//i.test(a)) || null;
+function deepLink(u) {
+  const m = /^mironhub:\/\/(?:open|game|p)\/([a-z0-9]+)/i.exec(u || '');
+  showWin(); if (m && win) win.webContents.send('deeplink', m[1].toLowerCase());
+}
+app.on('second-instance', (e, argv) => { const u = (argv || []).find(a => /^mironhub:\/\//i.test(a)); if (u) deepLink(u); else showWin(); });
+app.on('open-url', (e, u) => { e.preventDefault(); if (win) deepLink(u); else pendingLink = u; });
 app.whenReady().then(() => {
   loadState();
   // микрофон только для звонков, остальное запрещено
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb((perm === 'media' || perm === 'notifications' || perm === 'display-capture') && /^file:/.test(wc.getURL())));
   if (session.defaultSession.setDisplayMediaRequestHandler) session.defaultSession.setDisplayMediaRequestHandler((req, cb) => { desktopCapturer.getSources({ types: ['screen'] }).then(s => cb(s[0] ? { video: s[0] } : {})).catch(() => cb({})); });
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media' || perm === 'notifications');
+  try { app.setAsDefaultProtocolClient('mironhub'); } catch {}
   createWindow();
+  if (pendingLink) win.webContents.once('did-finish-load', () => setTimeout(() => { deepLink(pendingLink); pendingLink = null; }, 1500));
   makeTray();
   applyAutostart();
   setTimeout(() => checkHub(false), 4000);

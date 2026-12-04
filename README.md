@@ -2,9 +2,9 @@
 <h1 align="center">Miron Hub</h1>
 <p align="center"><b>Все проекты miron1126 в одном приложении</b> · All miron1126 projects in one app</p>
 <p align="center">
-<a href="https://github.com/miron11265282/MironHub/releases/latest/download/MironHub-Setup.exe"><img src="https://img.shields.io/badge/⬇_Windows-Скачать-e0703f?style=for-the-badge" alt="Windows"></a>
-<a href="https://github.com/miron11265282/MironHub/releases/latest"><img src="https://img.shields.io/badge/Mac_·_Linux-Releases-5c4c3f?style=for-the-badge" alt="Releases"></a>
-<a href="https://t.me/miron1126"><img src="https://img.shields.io/badge/Telegram-miron1126-2fa3b5?style=for-the-badge" alt="Telegram"></a>
+<a href="https://github.com/miron11265282/MironHub/releases/latest/download/MironHub-Setup.exe"><img src="https://img.shields.io/badge/⬇_Windows-Скачать-15171B?style=for-the-badge" alt="Windows"></a>
+<a href="https://github.com/miron11265282/MironHub/releases/latest"><img src="https://img.shields.io/badge/Mac_·_Linux-Releases-15171B?style=for-the-badge" alt="Releases"></a>
+<a href="https://t.me/miron1126"><img src="https://img.shields.io/badge/Telegram-miron1126-15171B?style=for-the-badge" alt="Telegram"></a>
 </p>
 
 <p align="center"><img src=".github/media/home.jpg" width="92%" alt="Miron Hub"></p>

@@ -276,7 +276,7 @@
   // ---------- скины: у каждого проекта своё оформление ----------
   const rnd = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
   function frameTitle(p) {
-    return { flashlab: 'fastboot — flashlab7', techshop: 'TECHSHOP.EXE', mess: 'miron1126mess', techverse: 'Пуск', numerology: '✦ 1 · 9 · 7', phonelogy: '', signallost: 'NO SIGNAL', cooking: 'Бабушкино кафе' }[p.id] || '';
+    return { flashlab: 'fastboot — flashlab7', techshop: 'TECHSHOP.EXE', mess: 'miron1126mess', techverse: 'Пуск', numerology: '✦ 1 · 9 · 7', phonelogy: '', signallost: 'NO SIGNAL', cooking: 'Бабушкино кафе', party: 'Бросай кубик' }[p.id] || '';
   }
   function preFor(p, tag) {
     if (p.id === 'flashlab') return `<pre class="term"><span>$ fastboot devices</span><span>FL7-${tag.replace(/\W/g, '') || '7'}  fastboot</span><span>$ fastboot flash boot boot.img</span><span class="ok">OKAY [ 0.42s ]</span><i class="cur"></i></pre>`;

@@ -55,7 +55,7 @@ npm run dist       # собрать под свою систему
 
 Сборка и релиз — workflow **Build** (вручную или при изменении `package.json` в main): Windows (Setup + Portable), Linux AppImage, Mac dmg. Новости Hub — в `news.json`, приложение читает его прямо из main, без новой сборки. Список проектов — `src/projects.js`.
 
-**Достижения игры в оверлее.** Игра может писать файл `%APPDATA%/MironHub/games/<id>.json` (Mac: `~/Library/Application Support/MironHub/games`, Linux: `~/.config/MironHub/games`), где `<id>` — phonelogy, flashlab, techshop, techverse, mess, signallost, cooking:
+**Достижения игры в оверлее.** Игра может писать файл `%APPDATA%/MironHub/games/<id>.json` (Mac: `~/Library/Application Support/MironHub/games`, Linux: `~/.config/MironHub/games`), где `<id>` — phonelogy, flashlab, techshop, techverse, mess, signallost, cooking, party:
 
 ```json
 { "level": 12, "money": "$4 300",

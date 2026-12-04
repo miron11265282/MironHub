@@ -1,7 +1,7 @@
 // Miron Hub 5.1 — тема «Студия»: форма «экрана» у каждого проекта и наклон экрана за курсором
 (function () {
   // mon — монитор, crt — бежевый ЭЛТ, phone — телефон стоя, lphone — телефон лёжа, pan — сковородка
-  const FORMS = { phonelogy: 'lphone', flashlab: 'lphone', signallost: 'lphone', numerology: 'phone', mess: 'phone', techshop: 'crt', techverse: 'crt', cooking: 'pan' };
+  const FORMS = { phonelogy: 'lphone', flashlab: 'lphone', signallost: 'lphone', numerology: 'phone', mess: 'phone', techshop: 'crt', techverse: 'crt', cooking: 'pan', party: 'mon' };
   const form = id => FORMS[id] || 'mon';
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tilt(e) {

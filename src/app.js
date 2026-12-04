@@ -510,6 +510,7 @@
       prog[d.id] = d; patchButtons(d.id); dlFun();
     });
     hub.on('running', async d => { if (String(d.id).startsWith('c_')) { await LCH.loadCustom(); if (!d.on) ACC.track('stop'); return refresh(); } if (info[d.id]) info[d.id].running = d.on; if (!d.on) { await load(d.id).catch(() => {}); ACC.track('stop'); ACC.checkAll(); } refresh(); });
+    hub.on('deeplink', id => { if (PROJECTS.some(p => p.id === id)) go({ v: 'p', id }); });
     hub.on('hub', d => {
       const u = $('#hubUpd');
       if (d.st === 'latest') return toast(t('hubLatest'));

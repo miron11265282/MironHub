@@ -30,7 +30,7 @@ create table if not exists hub_media (
   id bigint generated always as identity primary key,
   user_id uuid references auth.users on delete cascade default auth.uid(),
   kind text not null check (kind in ('shot', 'clip')),
-  url text not null check (url like 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-media/%'),
+  url text not null check (url like 'https://zzpppkjjajuexqupcvbw.supabase.co/storage/v1/object/public/hub-media/%'),
   game text check (game is null or char_length(game) <= 40),
   title text check (title is null or char_length(title) <= 80),
   created_at timestamptz default now()
@@ -284,7 +284,7 @@ create table if not exists hub_mods (
   user_id uuid references auth.users on delete cascade default auth.uid(),
   title text not null check (char_length(title) between 3 and 60),
   descr text not null default '' check (char_length(descr) <= 600),
-  url text not null check (url like 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-mods/%'),
+  url text not null check (url like 'https://zzpppkjjajuexqupcvbw.supabase.co/storage/v1/object/public/hub-mods/%'),
   size int not null default 0,
   downloads int not null default 0,
   created_at timestamptz default now()

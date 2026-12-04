@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REF: rkoezslxozormipeyutc
+  REF: zzpppkjjajuexqupcvbw
 
 jobs:
   migrate:
@@ -29,6 +29,16 @@ jobs:
           SB: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           if [ -z "$SB" ]; then echo "::error::Нужен секрет SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables → Actions)"; exit 1; fi
+      - name: Auth settings
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          # игры входят без почты (анонимный аккаунт), поэтому анонимный вход должен быть включён
+          R=$(curl -sS -w '\n%{http_code}' -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data '{"external_anonymous_users_enabled": true}')
+          echo "$R" | tail -1
+          echo "$R" | tail -1 | grep -q '^20' || { echo "$R" | head -c 1500; exit 1; }
       - name: Apply migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -52,3 +62,10 @@ jobs:
           curl -sS -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' \
             --data "$(jq -n --arg q "$Q" '{query: $q}')" | jq .
+      - name: Public keys
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          # publishable-ключ публичный (он и так лежит в клиентах игр), секретные ключи не печатаются
+          curl -sS "https://api.supabase.com/v1/projects/$REF/api-keys?reveal=false" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            | jq -r '.[] | select(.type == "publishable") | "PUBLISHABLE " + .api_key'

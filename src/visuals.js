@@ -2,7 +2,7 @@
 (function () {
   let S = {}, wallT = null, raf = 0, radio = null, rIdx = -1, L = () => false;
   const t2 = (ru, en) => (L() ? en : ru);
-  const THEMES = [['cinema', 'Кино', 'Cinema'], ['dark', 'Ночь', 'Night'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
+  const THEMES = [['studio', 'Студия', 'Studio'], ['cinema', 'Кино', 'Cinema'], ['dark', 'Ночь', 'Night'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
   const themeOk = z => !z[3] || (window.ECO && ECO.own('theme:' + z[0]));
   const SHOTS = ['phonelogy', 'flashlab', 'techshop', 'techverse', 'x_desk', 'x_service', 'x_city', 'x_garage'];
   const MUSIC = 'https://miron11265282.github.io/PhoneLogy-Miron1126/play/music/';
@@ -78,7 +78,8 @@
   // ---------- применение ----------
   function apply(s, lang) {
     S = s || {}; if (lang) L = lang;
-    const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'cinema';
+    if (!S.th5 && window.hub && hub.settings) { S.th5 = 1; if (!S.theme || S.theme === 'dark' || S.theme === 'cinema') S.theme = 'studio'; hub.settings({ theme: S.theme, th5: 1 }); }
+    const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'studio';
     document.documentElement.dataset.theme = th;
     document.body.classList.toggle('compact', !!S.compact);
     sfx.pack && sfx.pack(S.spack || 'classic');
@@ -86,7 +87,7 @@
     radioBox();
   }
   function settings(s, item, seg, setS, el) {
-    s.append(item(t2('Тема', 'Theme'), '', seg(THEMES.filter(themeOk).map(z => [z[0], L() ? z[2] : z[1]]), S.theme || 'dark', v => setS({ theme: v }))));
+    s.append(item(t2('Тема', 'Theme'), '', seg(THEMES.filter(themeOk).map(z => [z[0], L() ? z[2] : z[1]]), S.theme || 'studio', v => setS({ theme: v }))));
     s.append(item(t2('Живые обои', 'Live wallpaper'), t2('Едва заметный фон за интерфейсом', 'A subtle background behind the interface'), seg([['none', t2('Нет', 'None')], ['shots', t2('Кадры игр', 'Game shots')], ['pcb', t2('Дорожки платы', 'PCB traces')], ['snow', t2('Снег', 'Snow')]], S.wall || 'none', v => setS({ wall: v }))));
     s.append(item(t2('Звуковой пакет', 'Sound pack'), '', seg([['classic', t2('Обычный', 'Classic')], ['soft', t2('Мягкий', 'Soft')], ['retro', t2('Ретро', 'Retro')], ['click', t2('Только клики', 'Clicks only')]], S.spack || 'classic', v => { setS({ spack: v }); setTimeout(() => sfx.done(), 50); })));
     const cb = el('button', 'sw' + (S.compact ? ' on' : '')); cb.onclick = () => setS({ compact: !S.compact });

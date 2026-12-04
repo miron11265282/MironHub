@@ -37,7 +37,7 @@
     min: ['мин', 'min'], h: ['ч', 'h'], ago: ['назад', 'ago'], today: ['сегодня', 'today'], yest: ['вчера', 'yesterday'], d: ['дн.', 'd'],
     refresh: ['Обновить список', 'Refresh'], lib3: ['Библиотека', 'Library'], search3: ['Поиск', 'Search'], big3: ['Большой экран', 'Big screen'], friends: ['Друзья', 'Friends'], top: ['Лидеры', 'Leaders'], store: ['Награды', 'Rewards'], manage: ['Управление', 'Manage'], sysinfo: ['Система', 'System']
   };
-  let B = { settings: { lang: 'ru', theme: 'dark' }, seen: {}, os: 'win', version: '' };
+  let B = { settings: { lang: 'ru', theme: 'studio' }, seen: {}, os: 'win', version: '' };
   const WEB = () => B.os === 'web';
   const L = () => (B.settings.lang === 'en' ? 1 : 0);
   const t = k => (T[k] ? T[k][L()] : k);

@@ -28,7 +28,7 @@
   const bundleOn = v => document.documentElement.dataset.theme === v;
   function applyBundle(v) {
     const b = BUNDLES[v]; if (!b || !C.setS) return;
-    if (bundleOn(v)) C.setS({ theme: 'dark' }); else { C.setS({ theme: v, wall: b.wall, spack: b.spack }); X().unlock('bundle1'); }
+    if (bundleOn(v)) C.setS({ theme: 'studio' }); else { C.setS({ theme: v, wall: b.wall, spack: b.spack }); X().unlock('bundle1'); }
   }
 
   // ---------- цены: скидки по выходным, витрина дня ----------
@@ -391,7 +391,7 @@
         b.onclick = async () => {
           const x = X(), [kind, val] = h.id.split(':');
           if (x.prof && ((kind === 'color' && x.prof.name_color === val) || (kind === 'title' && x.prof.title === val) || (kind === 'frame' && x.prof.frame === val))) await ECO_unequip(kind);
-          if (kind === 'theme' && bundleOn(val)) C.setS({ theme: 'dark' });
+          if (kind === 'theme' && bundleOn(val)) C.setS({ theme: 'studio' });
           wl.inv = wl.inv.filter(z => z !== h.id); h.refunded = 1; ECO.add(h.price); Q().save(); C.toast(t2('Монеты вернулись', 'Coins refunded')); C.refresh();
         };
         it.append(b);

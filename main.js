@@ -14,7 +14,7 @@ const P = id => PROJECTS.find(p => p.id === id);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
-let state = { installed: {}, settings: { lang: 'ru', theme: 'cinema', dir: '', tray: true, autostart: false, sound: true, splash: true }, seen: {} };
+let state = { installed: {}, settings: { lang: 'ru', theme: 'studio', dir: '', tray: true, autostart: false, sound: true, splash: true }, seen: {} };
 let tray = null, quitting = false;
 const running = new Map();
 const busy = new Map();
@@ -429,7 +429,7 @@ ipcMain.handle('folder', (_, id) => { const it = state.installed[id]; shell.open
 ipcMain.handle('open', (_, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('settings', (_, s) => {
   state.settings = { ...state.settings, ...s }; saveState();
-  if (s.theme) nativeTheme.themeSource = ['light', 'paper'].includes(s.theme) ? 'light' : 'dark';
+  if (s.theme) nativeTheme.themeSource = ['light', 'paper', 'studio'].includes(s.theme) ? 'light' : 'dark';
   if ('autostart' in s) applyAutostart();
   if ('tray' in s || 'lang' in s) makeTray();
   if ('overlay' in s || 'ovKey' in s || 'clips' in s) { globalShortcut.unregisterAll(); keysOn = false; hotkeys(); }
@@ -610,10 +610,10 @@ ipcMain.handle('hubRestart', () => { if (updater) updater.quitAndInstall(false, 
 
 // ---------- окно ----------
 function createWindow() {
-  nativeTheme.themeSource = ['light', 'paper'].includes(state.settings.theme) ? 'light' : 'dark';
+  nativeTheme.themeSource = ['light', 'paper', 'studio'].includes(state.settings.theme) ? 'light' : 'dark';
   win = new BrowserWindow({
     width: 1240, height: 780, minWidth: 980, minHeight: 620,
-    frame: false, show: false, backgroundColor: state.settings.theme === 'light' ? '#f3e9d8' : '#0b0c0f',
+    frame: false, show: false, backgroundColor: state.settings.theme === 'light' ? '#f3e9d8' : ['dark', 'cinema', 'midnight', 'forest', 'contrast', 'ember', 'ocean'].includes(state.settings.theme) ? '#0b0c0f' : '#E7E9EC',
     title: 'Miron Hub', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });

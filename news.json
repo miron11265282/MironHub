@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-04",
+   "title": "Hub 5.0: тема «Студия»",
+   "titleEn": "Hub 5.0: the Studio theme",
+   "text": "Hub теперь выглядит как сайты проектов: светло-серый стол, чёрные кнопки-капсулы, оранжевый акцент, шрифты Unbounded и Golos. Кадры игр стоят как экраны с тенью, за витриной большое бледное название. Страницы проектов в том же стиле. Старые темы остались в настройках.",
+   "textEn": "The Hub now looks like the project sites: a light grey desk, black pill buttons, an orange accent, Unbounded and Golos fonts. Game shots stand like screens with a shadow, with a big faint name behind the showcase. Project pages match. Old themes stay in Settings."
+  },
+  {
+   "date": "2026-12-04",
    "title": "Новая игра: CookingMiron1126",
    "titleEn": "New game: CookingMiron1126",
    "text": "Уютная игра про бабушкино кафе: готовка мышью, 165 блюд, сюжет, город и обмен рецептами онлайн. Ставится из Hub, а Hub видит её уровень и достижения.",

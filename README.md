@@ -15,8 +15,8 @@
 - **Оверлей Shift+Tab поверх игры:** время сессии и всего, достижения, друзья и чат, заметки, скриншоты (Shift+F12)
 - **Друзья:** статус «в сети / играет в…», сообщения и голосовые звонки
 - **Заставка, звуки, трей и автозапуск**, витрина «Скоро», дев-блог
-- **У каждого проекта свой мир:** мастерская PhoneLogy, терминал Flash Lab, ЭЛТ-монитор TechShop, звёзды Нумерологии, Metro у mess и TechVerse
-- **Шесть проектов на одной полке:** PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess, TechVerse
+- **У каждого проекта свой мир:** мастерская PhoneLogy, терминал Flash Lab, ЭЛТ-монитор TechShop, звёзды Нумерологии, Metro у mess и TechVerse, кухня CookingMiron1126
+- **Восемь проектов на одной полке:** PhoneLogy, Flash Lab 7, TechShop, Нумерология, miron1126mess, TechVerse, Signal Lost, CookingMiron1126
 - **Скачать, обновить, запустить** одной кнопкой. Hub сам выбирает сборку под твою систему из GitHub Releases
 - **Точка на проекте** — вышла новая версия. Кнопка «Обновить» ставит её поверх
 - **Новости:** что нового в каждом релизе, прямо в окне
@@ -30,7 +30,7 @@ Windows может показать «Windows защитила ваш компь
 
 ## 🇬🇧 Features
 
-- **Six projects on one shelf:** PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess, TechVerse
+- **Eight projects on one shelf:** PhoneLogy, Flash Lab 7, TechShop, Numerology, miron1126mess, TechVerse, Signal Lost, CookingMiron1126
 - **Download, update, launch** with one button. Hub picks the right build for your OS from GitHub Releases
 - A dot on a project means a new version is out; **Update** installs it
 - **News:** what's new in every release, right in the window
@@ -54,7 +54,7 @@ npm run dist       # собрать под свою систему
 
 Сборка и релиз — workflow **Build** (вручную или при изменении `package.json` в main): Windows (Setup + Portable), Linux AppImage, Mac dmg. Новости Hub — в `news.json`, приложение читает его прямо из main, без новой сборки. Список проектов — `src/projects.js`.
 
-**Достижения игры в оверлее.** Игра может писать файл `%APPDATA%/MironHub/games/<id>.json` (Mac: `~/Library/Application Support/MironHub/games`, Linux: `~/.config/MironHub/games`), где `<id>` — phonelogy, flashlab, techshop, techverse, mess:
+**Достижения игры в оверлее.** Игра может писать файл `%APPDATA%/MironHub/games/<id>.json` (Mac: `~/Library/Application Support/MironHub/games`, Linux: `~/.config/MironHub/games`), где `<id>` — phonelogy, flashlab, techshop, techverse, mess, signallost, cooking:
 
 ```json
 { "level": 12, "money": "$4 300",
@@ -63,4 +63,4 @@ npm run dist       # собрать под свою систему
 
 ---
 
-**Другие проекты:** [PhoneLogy](https://github.com/miron11265282/PhoneLogy-Miron1126) · [Flash Lab 7](https://github.com/miron11265282/FlashLab-Miron1126) · [TechShop](https://github.com/miron11265282/TechShop-Miron1126) · [Нумерология](https://github.com/miron11265282/Numerology-miron1126) · [miron1126mess](https://github.com/miron11265282/miron1126mess) · [TechVerse](https://github.com/miron11265282/TechVerse-Miron1126) · [Сайт](https://miron11265282.github.io/) · [Telegram](https://t.me/miron1126)
+**Другие проекты:** [PhoneLogy](https://github.com/miron11265282/PhoneLogy-Miron1126) · [Flash Lab 7](https://github.com/miron11265282/FlashLab-Miron1126) · [TechShop](https://github.com/miron11265282/TechShop-Miron1126) · [Нумерология](https://github.com/miron11265282/Numerology-miron1126) · [miron1126mess](https://github.com/miron11265282/miron1126mess) · [TechVerse](https://github.com/miron11265282/TechVerse-Miron1126) · [Signal Lost](https://github.com/miron11265282/SignalLost-Miron1126) · [CookingMiron1126](https://github.com/miron11265282/CookingMiron1126) · [Сайт](https://miron11265282.github.io/) · [Telegram](https://t.me/miron1126)

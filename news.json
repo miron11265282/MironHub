@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-04",
+   "title": "Hub 5.2: «Открыть в Hub» с сайтов",
+   "titleEn": "Hub 5.2: Open in Hub from the sites",
+   "text": "На сайте каждой игры в блоке установки есть ссылка «Открыть в Hub». Если Hub установлен, она сразу открывает страницу этой игры.",
+   "textEn": "Every game site now has an Open in Hub link in the install block. If the Hub is installed, it opens that game's page right away."
+  },
+  {
+   "date": "2026-12-04",
    "title": "Hub 5.1: у каждой игры свой экран",
    "titleEn": "Hub 5.1: every game gets its own screen",
    "text": "В «Студии» кадр игры теперь стоит в своей форме: телефон для Нумерологии и mess, лежащий телефон для PhoneLogy, Flash Lab и Signal Lost, бежевый ЭЛТ для TechShop и TechVerse, сковородка для Cooking. Экран чуть поворачивается за курсором. Новое: тема «Студия ночью», крупный текст, история версий линией, пустые экраны и плавный поворот при переходах.",

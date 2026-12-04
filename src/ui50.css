@@ -87,7 +87,7 @@ html[data-theme=studio] .car3 .sl .bg{inset:auto;left:46%;top:44px;width:48%;hei
   box-shadow:0 2px 0 #2E333A inset,0 40px 50px -34px rgba(21,23,27,.6);
   transform:perspective(1600px) rotateY(-12deg) rotateX(4deg) translateY(14px);opacity:0;
   transition:transform 1.1s cubic-bezier(.22,1,.36,1),opacity .6s}
-html[data-theme=studio] .car3 .sl.on .bg{transform:perspective(1600px) rotateY(-9deg) rotateX(3deg);opacity:1}
+html[data-theme=studio] .car3 .sl.on .bg{transform:perspective(1600px) rotateY(calc(var(--b-ry,-9deg) + var(--tx,0deg))) rotateX(calc(var(--b-rx,3deg) + var(--ty,0deg))) rotateZ(var(--b-rz,0deg));opacity:1}
 html[data-theme=studio] .car3 .sl video.bg{opacity:0}
 html[data-theme=studio] .car3 .sl.on video.bg.on{opacity:1}
 html[data-theme=studio] .car3 .sl::after{content:"";position:absolute;left:47%;width:48%;top:calc(44px + 48cqw * .625 + 8px);height:64px;background:var(--floor);z-index:0;pointer-events:none}
@@ -185,7 +185,7 @@ html[data-theme=studio] .pp-top .deco,html[data-theme=studio] .pp-top::after{dis
 html[data-theme=studio] body[data-skin] .pp-top,html[data-theme=studio] .pp-top{container-type:inline-size;min-height:420px;justify-content:center;background:linear-gradient(180deg,#EEF0F2,#E3E6EA)!important;border:0!important;border-radius:28px!important;box-shadow:none!important}
 html[data-theme=studio] .pp-top .bgimg{position:absolute;inset:auto;left:50%;top:50%;width:44%;height:auto;aspect-ratio:16/10;object-fit:cover;z-index:1;
   border:9px solid #15171B;border-radius:16px;background:#15171B;box-shadow:0 40px 50px -34px rgba(21,23,27,.6);
-  transform:translateY(-50%) perspective(1600px) rotateY(-10deg) rotateX(3deg);opacity:1!important;filter:none!important}
+  transform:translateY(-50%) perspective(1600px) rotateY(calc(var(--b-ry,-10deg) + var(--tx,0deg))) rotateX(calc(var(--b-rx,3deg) + var(--ty,0deg))) rotateZ(var(--b-rz,0deg));transition:transform .9s cubic-bezier(.22,1,.36,1);opacity:1!important;filter:none!important;animation:none}
 html[data-theme=studio] .pp-top .in{position:relative;z-index:2;max-width:46%;padding:44px 48px}
 html[data-theme=studio] body[data-skin] .pp-top h1,html[data-theme=studio] .pp-top h1{color:var(--ink)!important;font:800 clamp(30px,4.4cqw,60px)/1.02 var(--disp)!important;letter-spacing:-.045em!important;text-shadow:none!important;-webkit-text-stroke:0!important;background:none!important;-webkit-text-fill-color:currentColor!important}
 html[data-theme=studio] body[data-skin] .pp-top .g{color:var(--acc,#F2700C)!important;font:600 13px var(--txt)!important}
@@ -225,3 +225,75 @@ html[data-theme=studio] .coinpop *{color:#fff}html[data-theme=studio] .coinpop b
 @media (prefers-reduced-motion:reduce){
   html[data-theme=studio] *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+/* ===== Hub 5.1 ===== */
+.pp-wm{display:none}
+/* форма «экрана» под проект */
+html[data-theme=studio] [data-form=phone]{--b-ry:-14deg;--b-rx:4deg}
+html[data-theme=studio] [data-form=lphone]{--b-ry:0deg;--b-rx:32deg;--b-rz:-5deg}
+html[data-theme=studio] [data-form=crt]{--b-ry:-12deg;--b-rx:3deg}
+html[data-theme=studio] [data-form=pan]{--b-ry:0deg;--b-rx:38deg;--b-rz:0deg}
+html[data-theme=studio] .car3[data-form=phone] .sl .bg{left:60%;width:16%;aspect-ratio:9/18.5;border-width:10px;border-radius:34px;object-position:85% 50%}
+html[data-theme=studio] .car3[data-form=phone] .sl::after{left:55%;width:26%;top:calc(44px + 33cqw)}
+html[data-theme=studio] .car3[data-form=lphone] .sl .bg{left:45%;width:50%;top:70px;aspect-ratio:19.5/9;border-width:11px;border-radius:34px}
+html[data-theme=studio] .car3[data-form=lphone] .sl::after{top:calc(64px + 20cqw)}
+html[data-theme=studio] .car3[data-form=crt] .sl .bg{left:52%;width:38%;aspect-ratio:4/3;border:22px solid #D9D3C4;border-radius:22px;box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 3px 0 #C4BDAE,0 40px 50px -34px rgba(21,23,27,.6)}
+html[data-theme=studio] .car3[data-form=crt] .sl::after{left:50%;width:42%;top:calc(80px + 28.5cqw)}
+html[data-theme=studio] .car3[data-form=pan] .sl .bg{left:52%;width:32%;top:30px;aspect-ratio:1;border:16px solid #26282C;border-radius:50%;box-shadow:inset 0 0 0 4px #3A3D42,0 4px 0 #111,0 40px 40px -30px rgba(21,23,27,.6)}
+html[data-theme=studio] .car3[data-form=pan] .sl::before{content:"";position:absolute;z-index:1;left:83%;top:calc(30px + 13cqw);width:13%;height:22px;border-radius:12px;background:linear-gradient(180deg,#B9773F,#8A5228);box-shadow:0 14px 12px -10px rgba(21,23,27,.5);transform:perspective(1600px) rotateX(38deg) rotate(-8deg);opacity:0;transition:opacity .6s}
+html[data-theme=studio] .car3[data-form=pan] .sl.on::before{opacity:1}
+html[data-theme=studio] .car3[data-form=pan] .sl::after{left:50%;width:36%;top:calc(30px + 26cqw)}
+html[data-theme=studio] .pp-top[data-form=phone] .bgimg{left:66%;width:13%;aspect-ratio:9/18.5;border-width:9px;border-radius:30px;object-position:85% 50%}
+html[data-theme=studio] .pp-top[data-form=lphone] .bgimg{width:44%;aspect-ratio:19.5/9;border-width:10px;border-radius:30px}
+html[data-theme=studio] .pp-top[data-form=crt] .bgimg{left:56%;width:30%;aspect-ratio:4/3;border:18px solid #D9D3C4;border-radius:20px;box-shadow:inset 0 0 36px rgba(0,0,0,.45),0 3px 0 #C4BDAE,0 40px 50px -34px rgba(21,23,27,.6)}
+html[data-theme=studio] .pp-top[data-form=pan] .bgimg{left:58%;width:25%;aspect-ratio:1;border:14px solid #26282C;border-radius:50%;box-shadow:inset 0 0 0 4px #3A3D42,0 4px 0 #111,0 40px 40px -30px rgba(21,23,27,.6)}
+
+/* огромное бледное имя в подвале страницы проекта */
+html[data-theme=studio] .pp-wm{display:block;margin:90px 0 -40px;font:800 clamp(70px,12vw,200px)/.82 var(--disp);letter-spacing:-.05em;color:rgba(21,23,27,.06);white-space:nowrap;overflow:hidden;pointer-events:none;user-select:none}
+
+/* история версий таймлайном */
+html[data-theme=studio] .vers{position:relative;display:grid;gap:10px;padding-left:30px}
+html[data-theme=studio] .vers::before{content:"";position:absolute;left:8px;top:18px;bottom:18px;width:2px;background:var(--line2)}
+html[data-theme=studio] .ver{position:relative;background:var(--card);border:0;border-radius:16px;padding:12px 18px;transition:background .2s}
+html[data-theme=studio] .ver::before{content:"";position:absolute;left:-27px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+html[data-theme=studio] .ver:first-child::before{background:#F2700C;border-color:#F2700C}
+html[data-theme=studio] .ver:hover{background:#fff}
+html[data-theme=studio] .ver b{font:800 15px var(--disp);letter-spacing:-.03em}
+
+/* пустые экраны и загрузка */
+html[data-theme=studio] .empty{border:0;background:var(--card);border-radius:20px;padding:40px 20px 30px;color:var(--mute);font-weight:600}
+html[data-theme=studio] .empty::before{content:"";display:block;width:64px;height:42px;margin:0 auto 22px;border-radius:9px;background:#15171B;border:5px solid #15171B;box-shadow:inset 0 0 0 30px #DDE0E4,0 22px 14px -12px rgba(21,23,27,.35);transform:perspective(300px) rotateX(10deg)}
+html[data-theme=studio] .empty3 svg{opacity:1;color:var(--ink);filter:drop-shadow(0 16px 10px rgba(21,23,27,.25))}
+html[data-theme=studio] .skel{background:linear-gradient(90deg,#E9EBEE 25%,#F5F6F7 45%,#E9EBEE 65%);background-size:220% 100%;border-radius:20px;animation:sk51 1.4s ease-in-out infinite}
+@keyframes sk51{from{background-position:120% 0}to{background-position:-120% 0}}
+
+/* переход между разделами: камера чуть поворачивается */
+html[data-theme=studio]::view-transition-old(view){animation:st51out .26s cubic-bezier(.4,0,1,1) both}
+html[data-theme=studio]::view-transition-new(view){animation:st51in .5s cubic-bezier(.22,1,.36,1) both}
+html[data-theme=studio].vt-back::view-transition-old(view){animation-name:st51outB}
+html[data-theme=studio].vt-back::view-transition-new(view){animation-name:st51inB}
+@keyframes st51out{to{opacity:0;transform:perspective(1600px) rotateY(7deg) translateX(-2%) scale(.98)}}
+@keyframes st51in{from{opacity:0;transform:perspective(1600px) rotateY(-7deg) translateX(2%) scale(.98)}}
+@keyframes st51outB{to{opacity:0;transform:perspective(1600px) rotateY(-7deg) translateX(2%) scale(.98)}}
+@keyframes st51inB{from{opacity:0;transform:perspective(1600px) rotateY(7deg) translateX(-2%) scale(.98)}}
+
+/* крупный текст */
+body.bigtext #view,body.bigtext #rail{zoom:1.15}
+
+/* «Студия ночью»: тот же стол, только графитовый */
+html.night[data-theme=studio],html.night[data-theme=studio] body[data-skin] #view{--bg:#1C1E22;--bg2:#222429;--card:#26292E;--card2:#2E3137;--line:#33363C;--line2:#41454C;--ink:#ECEDEF;--ink2:#C9CCD1;--mute:#8E949C;color-scheme:dark}
+html.night[data-theme=studio] .car3,html.night[data-theme=studio] body[data-skin] .pp-top,html.night[data-theme=studio] .pp-top{background:linear-gradient(180deg,#25282D,#1F2125)!important}
+html.night[data-theme=studio] .car3 .wm,html.night[data-theme=studio] .pp-wm{color:rgba(255,255,255,.045)}
+html.night[data-theme=studio] .car3 p,html.night[data-theme=studio] .hero p,html.night[data-theme=studio] .pp-top p{color:var(--ink2)}
+html.night[data-theme=studio] .nav.on,html.night[data-theme=studio] .btn.main,html.night[data-theme=studio] .tabs button.on,html.night[data-theme=studio] .tabs3 button.on,html.night[data-theme=studio] .seg button.on,html.night[data-theme=studio] .chip.on,html.night[data-theme=studio] .folder .badge.ok,html.night[data-theme=studio] body[data-skin] .tabs button.on{background:#ECEDEF!important;color:#15171B!important;border-color:#ECEDEF!important}
+html.night[data-theme=studio] .nav.on svg{color:#15171B!important}
+html.night[data-theme=studio] .btn.main.play,html.night[data-theme=studio] .btn.main:hover{background:#F2700C!important;border-color:#F2700C!important;color:#fff!important}
+html.night[data-theme=studio] .btn:hover{color:#15171B}
+html.night[data-theme=studio] body::after,html.night[data-theme=studio] .modal{background:rgba(20,22,25,.6)}
+html.night[data-theme=studio] .ni:hover,html.night[data-theme=studio] .ver:hover,html.night[data-theme=studio] .rc:hover{background:#2E3137}
+html.night[data-theme=studio] .skel{background:linear-gradient(90deg,#26292E 25%,#2E3137 45%,#26292E 65%);background-size:220% 100%}
+html.night[data-theme=studio] .empty::before{box-shadow:inset 0 0 0 30px #33363C,0 22px 14px -12px rgba(0,0,0,.5)}
+html.night[data-theme=studio] #splash{background:#1C1E22}
+html.night[data-theme=studio] .sp-in h1{color:#ECEDEF}
+html.night[data-theme=studio] .sp-box{fill:#ECEDEF}
+html.night[data-theme=studio] .btn.main small,html.night[data-theme=studio] .btn.main em{color:rgba(21,23,27,.55)!important}

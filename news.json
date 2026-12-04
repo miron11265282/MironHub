@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-04",
+   "title": "Hub 5.1: у каждой игры свой экран",
+   "titleEn": "Hub 5.1: every game gets its own screen",
+   "text": "В «Студии» кадр игры теперь стоит в своей форме: телефон для Нумерологии и mess, лежащий телефон для PhoneLogy, Flash Lab и Signal Lost, бежевый ЭЛТ для TechShop и TechVerse, сковородка для Cooking. Экран чуть поворачивается за курсором. Новое: тема «Студия ночью», крупный текст, история версий линией, пустые экраны и плавный поворот при переходах.",
+   "textEn": "In Studio each game shot now sits in its own shape: an upright phone for Numerology and mess, a phone lying flat for PhoneLogy, Flash Lab and Signal Lost, a beige CRT for TechShop and TechVerse, a frying pan for Cooking. The screen turns slightly after the cursor. Also new: Studio night theme, large text, a version timeline, empty states and a gentle turn between pages."
+  },
+  {
+   "date": "2026-12-04",
    "title": "Hub 5.0: тема «Студия»",
    "titleEn": "Hub 5.0: the Studio theme",
    "text": "Hub теперь выглядит как сайты проектов: светло-серый стол, чёрные кнопки-капсулы, оранжевый акцент, шрифты Unbounded и Golos. Кадры игр стоят как экраны с тенью, за витриной большое бледное название. Страницы проектов в том же стиле. Старые темы остались в настройках.",

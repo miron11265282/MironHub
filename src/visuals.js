@@ -2,7 +2,7 @@
 (function () {
   let S = {}, wallT = null, raf = 0, radio = null, rIdx = -1, L = () => false;
   const t2 = (ru, en) => (L() ? en : ru);
-  const THEMES = [['studio', 'Студия', 'Studio'], ['cinema', 'Кино', 'Cinema'], ['dark', 'Ночь', 'Night'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
+  const THEMES = [['studio', 'Студия', 'Studio'], ['graphite', 'Студия ночью', 'Studio night'], ['cinema', 'Кино', 'Cinema'], ['dark', 'Ночь', 'Night'], ['light', 'Светлая', 'Light'], ['midnight', 'Полночь', 'Midnight'], ['forest', 'Плата', 'PCB'], ['paper', 'Бумага', 'Paper'], ['contrast', 'Контраст', 'Contrast'], ['snow', 'Снег', 'Snow', 1], ['ember', 'Угли', 'Embers', 1], ['ocean', 'Океан', 'Ocean', 1]];
   const themeOk = z => !z[3] || (window.ECO && ECO.own('theme:' + z[0]));
   const SHOTS = ['phonelogy', 'flashlab', 'techshop', 'techverse', 'x_desk', 'x_service', 'x_city', 'x_garage'];
   const MUSIC = 'https://miron11265282.github.io/PhoneLogy-Miron1126/play/music/';
@@ -78,19 +78,23 @@
   // ---------- применение ----------
   function apply(s, lang) {
     S = s || {}; if (lang) L = lang;
-    if (!S.th5 && window.hub && hub.settings) { S.th5 = 1; if (!S.theme || S.theme === 'dark' || S.theme === 'cinema') S.theme = 'studio'; hub.settings({ theme: S.theme, th5: 1 }); }
+    if (!S.th5 && window.hub && hub.settings) { S.th5 = 1; if (!S.theme || S.theme === 'dark' || S.theme === 'cinema') { S.theme = 'studio'; setTimeout(() => window.HUBTOAST && HUBTOAST(t2('Новый вид Hub 5.0. Старую тему можно вернуть: Настройки, Тема', 'New Hub 5.0 look. Get the old theme back in Settings, Theme')), 2600); } hub.settings({ theme: S.theme, th5: 1 }); }
     const th = THEMES.some(z => z[0] === S.theme && themeOk(z)) ? S.theme : 'studio';
-    document.documentElement.dataset.theme = th;
+    document.documentElement.dataset.theme = th === 'graphite' ? 'studio' : th;
+    document.documentElement.classList.toggle('night', th === 'graphite');
+    document.body.classList.toggle('bigtext', !!S.bigtext);
     document.body.classList.toggle('compact', !!S.compact);
-    sfx.pack && sfx.pack(S.spack || 'classic');
+    sfx.pack && sfx.pack(S.spack || (th === 'studio' || th === 'graphite' ? 'soft' : 'classic'));
     wall(S.wall || 'none');
     radioBox();
   }
   function settings(s, item, seg, setS, el) {
     s.append(item(t2('Тема', 'Theme'), '', seg(THEMES.filter(themeOk).map(z => [z[0], L() ? z[2] : z[1]]), S.theme || 'studio', v => setS({ theme: v }))));
     s.append(item(t2('Живые обои', 'Live wallpaper'), t2('Едва заметный фон за интерфейсом', 'A subtle background behind the interface'), seg([['none', t2('Нет', 'None')], ['shots', t2('Кадры игр', 'Game shots')], ['pcb', t2('Дорожки платы', 'PCB traces')], ['snow', t2('Снег', 'Snow')]], S.wall || 'none', v => setS({ wall: v }))));
-    s.append(item(t2('Звуковой пакет', 'Sound pack'), '', seg([['classic', t2('Обычный', 'Classic')], ['soft', t2('Мягкий', 'Soft')], ['retro', t2('Ретро', 'Retro')], ['click', t2('Только клики', 'Clicks only')]], S.spack || 'classic', v => { setS({ spack: v }); setTimeout(() => sfx.done(), 50); })));
+    s.append(item(t2('Звуковой пакет', 'Sound pack'), '', seg([['classic', t2('Обычный', 'Classic')], ['soft', t2('Мягкий', 'Soft')], ['retro', t2('Ретро', 'Retro')], ['click', t2('Только клики', 'Clicks only')]], S.spack || (/^(studio|graphite)$/.test(S.theme || 'studio') ? 'soft' : 'classic'), v => { setS({ spack: v }); setTimeout(() => sfx.done(), 50); })));
     const cb = el('button', 'sw' + (S.compact ? ' on' : '')); cb.onclick = () => setS({ compact: !S.compact });
+    const bt = el('button', 'sw' + (S.bigtext ? ' on' : '')); bt.onclick = () => setS({ bigtext: !S.bigtext });
+    s.append(item(t2('Крупный текст', 'Large text'), t2('Всё в Hub крупнее на 15%', 'Everything in the Hub 15% larger'), bt));
     s.append(item(t2('Компактный режим', 'Compact mode'), t2('Меньше отступов, больше помещается на экран', 'Less spacing, more fits on screen'), cb));
     const rb = el('button', 'sw' + (S.radio !== false ? ' on' : '')); rb.onclick = () => setS({ radio: S.radio === false });
     s.append(item(t2('Радио PhoneLogy', 'PhoneLogy radio'), t2(`${TRACKS.length} песен из игры, плеер слева внизу. Нужен интернет`, `${TRACKS.length} songs from the game, player at bottom left. Needs internet`), rb));

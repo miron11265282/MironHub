@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['bot/**', '.github/workflows/bot-deploy.yml']
+    paths: ['bot/**', 'supabase/migrations/050_bot.sql', '.github/workflows/bot-deploy.yml']
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          jq -Rs '{query: .}' bot/sql/bot.sql > q.json
+          jq -Rs '{query: .}' supabase/migrations/050_bot.sql > q.json
           R=$(curl -sS -w '\n%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @q.json)
           echo "$R" | tail -1 | grep -q '^20' || { echo "$R"; exit 1; }

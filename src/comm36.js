@@ -8,7 +8,7 @@
   const E = s => C.escHTML(s == null ? '' : String(s));
   const MODS = 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-mods/';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|function|bucket/i.test(e.message || '');
-  const SQLMSG = () => t2('Нужно обновить базу: выполни supabase/hub4.sql в Supabase → SQL Editor.', 'The database needs an update: run supabase/hub4.sql in Supabase → SQL Editor.');
+  const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
   const WIKI = { phonelogy: 'https://miron11265282.github.io/PhoneLogy-Miron1126/wiki.html' };
   const when = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? t2('только что', 'just now') : s < 3600 ? Math.floor(s / 60) + t2(' мин назад', ' min ago') : s < 86400 ? Math.floor(s / 3600) + t2(' ч назад', ' h ago') : new Date(d).toLocaleDateString(L() ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' }); };
   async function profs(ids) {

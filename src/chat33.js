@@ -12,7 +12,7 @@
   const WEB = 'https://miron11265282.github.io/MironHub/';
   const FILES = () => X().SB_URL + '/storage/v1/object/public/hub-files/';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|bucket|function/i.test(e.message || '');
-  const SQLMSG = () => t2('Нужно обновить базу: выполни supabase/hub4.sql в Supabase → SQL Editor.', 'The database needs an update: run supabase/hub4.sql in Supabase → SQL Editor.');
+  const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
   const S = () => LS('hubChat33', {});
   const setS = o => SV('hubChat33', Object.assign(S(), o));
   const popClose = (pk, anchor) => setTimeout(() => document.addEventListener('click', function f(ev) { if (!pk.contains(ev.target) && ev.target !== anchor) { pk.remove(); document.removeEventListener('click', f); } }), 0);

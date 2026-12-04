@@ -46,7 +46,7 @@
       if (r.err) { msg.textContent = r.err === 'running' ? t2('Сначала закрой игру', 'Close the game first') : r.err === 'no-dir' ? t2('Укажи папку сохранений', 'Pick the save folder') : r.err === 'too-big' ? t2('Больше 50 МБ', 'Over 50 MB') : r.err; return; }
       msg.textContent = t2('Загружаю…', 'Uploading…');
       const u = await x.sb.storage.from('hub-saves').upload(`${x.me.id}/${id}.zip`, new Blob([r.buf], { type: 'application/zip' }), { upsert: true, contentType: 'application/zip' });
-      if (u.error) { msg.textContent = /bucket|not found/i.test(u.error.message) ? t2('Нужно выполнить supabase/hub3.sql', 'Run supabase/hub3.sql') : u.error.message; return; }
+      if (u.error) { msg.textContent = /bucket|not found/i.test(u.error.message) ? t2('Нужно обновить базу: Actions → Database в репозитории MironHub', 'Database update needed: Actions → Database in the MironHub repo') : u.error.message; return; }
       msg.textContent = t2('Готово, сохранения в облаке.', 'Done, saves are in the cloud.'); sfx.done(); x.unlock('cloud1'); draw(r.dir);
     };
     const down = C.el('button', 'btn', t2('Восстановить из облака', 'Restore from cloud'));

@@ -77,6 +77,8 @@ create index if not exists hub_gm_chan on hub_group_messages (group_id, channel,
 -- получатель может только отметить прочитанным, текст меняет только автор
 create or replace function hub_msg_guard() returns trigger language plpgsql as $fn$
 begin
+  -- перенос строк при объединении аккаунтов (miron_claim) идёт без этой проверки
+  if current_setting('miron.merge', true) = '1' then return new; end if;
   if auth.uid() = old.from_id then
     new.from_id := old.from_id; new.to_id := old.to_id; new.created_at := old.created_at;
     if new.body is distinct from old.body then new.edited_at := now(); end if;
@@ -97,6 +99,8 @@ create policy "hub del msg" on hub_messages for delete using (auth.uid() = from_
 
 create or replace function hub_gmsg_guard() returns trigger language plpgsql as $fn$
 begin
+  -- перенос строк при объединении аккаунтов (miron_claim) идёт без этой проверки
+  if current_setting('miron.merge', true) = '1' then return new; end if;
   new.from_id := old.from_id; new.group_id := old.group_id; new.channel := old.channel; new.created_at := old.created_at;
   if new.body is distinct from old.body then new.edited_at := now(); end if;
   return new;

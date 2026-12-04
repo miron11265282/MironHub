@@ -12,7 +12,7 @@
   const money = n => ECO.money(n);
   const DONATE = 'https://www.donationalerts.com/r/miron11265282';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|function/i.test(e.message || '');
-  const SQLMSG = () => t2('Нужно обновить базу: выполни supabase/hub4.sql в Supabase → SQL Editor.', 'The database needs an update: run supabase/hub4.sql in Supabase → SQL Editor.');
+  const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
   const rnd = a => a[Math.floor(Math.random() * a.length)];
   const pickW = list => { const tot = list.reduce((a, z) => a + z[0], 0); let r = Math.random() * tot; for (const z of list) { r -= z[0]; if (r <= 0) return z; } return list[list.length - 1]; };
 

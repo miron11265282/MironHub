@@ -81,14 +81,10 @@ type Row = { name: string; score: number };
 async function topOf(id: string): Promise<Row[] | null> {
   const pick = (d: unknown, n: string, s: string) => ((d as Record<string, unknown>[]) ?? []).map((x) => ({ name: String(x[n] ?? "?"), score: Number(x[s] ?? 0) }));
   try {
-    if (id === "phonelogy") { const { data, error } = await db.from("profiles").select("name,earned").order("earned", { ascending: false }).limit(10); if (error) throw error; return pick(data, "name", "earned"); }
-    if (id === "signallost") { const { data, error } = await db.from("signallost_scores").select("name,score").order("score", { ascending: false }).limit(10); if (error) throw error; return pick(data, "name", "score"); }
-    if (id === "cooking") {
-      const { data: w } = await db.from("cooking_scores").select("week").order("week", { ascending: false }).limit(1);
-      if (!w?.length) return [];
-      const { data, error } = await db.from("cooking_scores").select("name,score").eq("week", w[0].week).order("score", { ascending: false }).limit(10); if (error) throw error; return pick(data, "name", "score");
+    // все игры и общий зачёт — из общего рейтинга (supabase/migrations/060_miron.sql)
+    if (["all", "phonelogy", "signallost", "cooking", "party", "hub"].includes(id)) {
+      const { data, error } = await db.rpc("miron_top", { g: id, b: null, lim: 10 }); if (error) throw error; return pick(data, "name", "score");
     }
-    if (id === "hub") { const { data, error } = await db.from("hub_profiles").select("nick,xp").order("xp", { ascending: false }).limit(10); if (error) throw error; return pick(data, "nick", "xp"); }
     if (id.startsWith("daily")) {
       const span = id === "daily_d" ? 0 : id === "daily_w" ? 6 : 3650;
       const { data, error } = await db.from("bot_daily").select("uid,name,pts").gte("day", dayKey(-span)); if (error) throw error;
@@ -104,12 +100,13 @@ function topKb(u: User) {
   return { inline_keyboard: [
     [{ text: t("Игра дня: сегодня", "Daily: today"), callback_data: "t:daily_d" }, { text: t("неделя", "week"), callback_data: "t:daily_w" }, { text: t("всё время", "all time"), callback_data: "t:daily_a" }],
     [{ text: "PhoneLogy", callback_data: "t:phonelogy" }, { text: "Signal Lost", callback_data: "t:signallost" }],
-    [{ text: "Cooking", callback_data: "t:cooking" }, { text: "Miron Hub", callback_data: "t:hub" }],
+    [{ text: "Cooking", callback_data: "t:cooking" }, { text: "Party", callback_data: "t:party" }, { text: "Miron Hub", callback_data: "t:hub" }],
+    [{ text: t("Общий зачёт всех игр", "All games overall"), callback_data: "t:all" }],
   ] };
 }
 async function topText(id: string, u: User) {
   const t = L(u);
-  const title: Record<string, string> = { daily_d: t("Игра дня, сегодня", "Daily game, today"), daily_w: t("Игра дня, неделя", "Daily game, week"), daily_a: t("Игра дня, всё время", "Daily game, all time"), phonelogy: "PhoneLogy", signallost: "Signal Lost", cooking: t("CookingMiron1126, эта неделя", "CookingMiron1126, this week"), hub: "Miron Hub (XP)" };
+  const title: Record<string, string> = { daily_d: t("Игра дня, сегодня", "Daily game, today"), daily_w: t("Игра дня, неделя", "Daily game, week"), daily_a: t("Игра дня, всё время", "Daily game, all time"), all: t("Общий зачёт всех игр", "All games overall"), party: "Miron1126Party", phonelogy: "PhoneLogy", signallost: "Signal Lost", cooking: t("CookingMiron1126, эта неделя", "CookingMiron1126, this week"), hub: "Miron Hub (XP)" };
   const rows = await topOf(id);
   let s = `<b>${title[id] ?? id}</b>\n\n`;
   if (rows === null) s += t("Рейтинг сейчас недоступен.", "Leaderboard is unavailable right now.");

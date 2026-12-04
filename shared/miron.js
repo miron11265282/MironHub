@@ -28,7 +28,9 @@
   }
   // ответ /auth/v1/token и /signup → сессия в формате supabase-js
   const norm = j => j && j.access_token ? { access_token: j.access_token, token_type: 'bearer', expires_in: j.expires_in || 3600, expires_at: j.expires_at || now() + (j.expires_in || 3600), refresh_token: j.refresh_token, user: j.user || null } : null;
-  const alive = s => s && s.access_token && (s.expires_at || 0) - 60 > now();
+  // токен другого проекта (после переезда базы) считается истёкшим: его refresh_token перенесён и обменяется на новый
+  const ours = t => { try { const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return !p.iss || p.iss.indexOf(URL0) === 0; } catch (e) { return true; } };
+  const alive = s => s && s.access_token && (s.expires_at || 0) - 60 > now() && ours(s.access_token);
   async function refresh(s) {
     if (!s || !s.refresh_token) return null;
     try { return norm(await req('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } })); } catch (e) { lastErr = e.message; return null; }

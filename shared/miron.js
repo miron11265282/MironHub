@@ -5,8 +5,8 @@
    Схема базы: MironHub/supabase/migrations (общий слой: 060_miron.sql). */
 (function (root) {
   'use strict';
-  const URL0 = 'https://rkoezslxozormipeyutc.supabase.co';
-  const KEY = 'sb_publishable_uo17vCXdPHkBC8g2pm2ocg_XQwHXVcn';
+  const URL0 = 'https://zzpppkjjajuexqupcvbw.supabase.co';
+  const KEY = 'sb_publishable_tH5659YT99mhzk0edJhu5w_YUxSiD9r';
   const SK = 'miron-auth', SENT = 'miron-ach-sent';
   const now = () => Math.floor(Date.now() / 1000);
   const ls = {

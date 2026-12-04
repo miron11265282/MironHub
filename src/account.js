@@ -1,7 +1,7 @@
 // Miron Hub — аккаунт, достижения, друзья, сообщения, звонки (Supabase)
 (function () {
-  const SB_URL = 'https://rkoezslxozormipeyutc.supabase.co';
-  const SB_KEY = 'sb_publishable_uo17vCXdPHkBC8g2pm2ocg_XQwHXVcn';
+  const SB_URL = 'https://zzpppkjjajuexqupcvbw.supabase.co';
+  const SB_KEY = 'sb_publishable_tH5659YT99mhzk0edJhu5w_YUxSiD9r';
   let C = null;            // контекст из app.js
   let sb = null, me = null, prof = null, online = {}, friends = [], profiles = {}, unread = {}, chatWith = null, chatMsgs = [];
   let presence = null, callCh = null, myCh = null, call = null, sqlMissing = false;

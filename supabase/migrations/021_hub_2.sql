@@ -6,7 +6,7 @@ alter table hub_profiles add column if not exists bg text not null default 'none
 alter table hub_profiles add column if not exists frame text not null default 'none' check (frame ~ '^[a-z0-9_]{1,20}$');
 alter table hub_profiles add column if not exists fav_game text check (char_length(fav_game) <= 20);
 alter table hub_profiles add column if not exists showcase text[] not null default '{}' check (cardinality(showcase) <= 6);
-alter table hub_profiles add column if not exists avatar_url text check (avatar_url is null or avatar_url like 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-avatars/%');
+alter table hub_profiles add column if not exists avatar_url text check (avatar_url is null or avatar_url like 'https://zzpppkjjajuexqupcvbw.supabase.co/storage/v1/object/public/hub-avatars/%');
 
 -- стена комментариев в профиле
 create table if not exists hub_comments (

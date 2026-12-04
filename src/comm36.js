@@ -6,7 +6,7 @@
   const L = () => C.L();
   const t2 = (ru, en) => (L() ? en : ru);
   const E = s => C.escHTML(s == null ? '' : String(s));
-  const MODS = 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-mods/';
+  const MODS = 'https://zzpppkjjajuexqupcvbw.supabase.co/storage/v1/object/public/hub-mods/';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|function|bucket/i.test(e.message || '');
   const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
   const WIKI = { phonelogy: 'https://miron11265282.github.io/PhoneLogy-Miron1126/wiki.html' };

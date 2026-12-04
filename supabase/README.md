@@ -1,6 +1,6 @@
 # Supabase всех игр Мирона
 
-Один проект Supabase (`rkoezslxozormipeyutc`) на все игры: PhoneLogy, Signal Lost, CookingMiron1126, Miron1126Party, Miron Hub и Telegram-бот.
+Один проект Supabase (`zzpppkjjajuexqupcvbw`) на все игры: PhoneLogy, Signal Lost, CookingMiron1126, Miron1126Party, Miron Hub и Telegram-бот.
 Вся схема лежит здесь, в `migrations/`. Файлы выполняются по порядку номеров, и каждый можно запускать сколько угодно раз: он создаёт недостающее и ничего не удаляет.
 
 | Файл | Что внутри | Было раньше |

@@ -29,5 +29,5 @@ jobs:
           done | jq -s . > rel.json
           jq -r '.[] | .repo + " " + .tag' rel.json
           KEY=$(printf '%s' "$T:cron" | sha256sum | cut -c1-64)
-          curl -sS -f -X POST "https://rkoezslxozormipeyutc.supabase.co/functions/v1/miron-bot/releases" \
+          curl -sS -f -X POST "https://zzpppkjjajuexqupcvbw.supabase.co/functions/v1/miron-bot/releases" \
             -H "x-cron-key: $KEY" -H 'Content-Type: application/json' --data @rel.json

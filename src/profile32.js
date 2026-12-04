@@ -9,7 +9,7 @@
   const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const SV = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const WEB = 'https://miron11265282.github.io/MironHub/';
-  const MEDIA = 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-media/';
+  const MEDIA = 'https://zzpppkjjajuexqupcvbw.supabase.co/storage/v1/object/public/hub-media/';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|bucket/i.test(e.message || '');
   const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
 

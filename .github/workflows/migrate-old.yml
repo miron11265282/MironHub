@@ -5,9 +5,6 @@ name: Migrate old project
 # Секреты: SUPABASE_OLD_TOKEN (токен аккаунта со старым проектом) и SUPABASE_ACCESS_TOKEN (новый проект).
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-hfafq0]
-    paths: ['tools/migrate-old.mjs', '.github/workflows/migrate-old.yml']
 
 permissions:
   contents: read

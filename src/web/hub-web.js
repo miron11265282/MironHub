@@ -6,7 +6,7 @@
   const REPO = 'miron11265282/MironHub';
   const ANDROID = /Android/i.test(navigator.userAgent);
   const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  const st = { settings: LS('hubWebSettings', { lang: /^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en', theme: 'dark', sound: true }), seen: LS('hubWebSeen', {}) };
+  const st = { settings: LS('hubWebSettings', { lang: /^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en', theme: 'studio', sound: true }), seen: LS('hubWebSeen', {}) };
   const save = () => { localStorage.setItem('hubWebSettings', JSON.stringify(st.settings)); localStorage.setItem('hubWebSeen', JSON.stringify(st.seen)); };
   async function gh(url, maxAge = 10 * 60e3) {
     const k = 'gh:' + url;

@@ -100,7 +100,7 @@
       const old = stage.firstChild;
       const sl = C.el('div', 'sl');
       const vs = prevSrc(p.id);
-      sl.innerHTML = `<img class="bg" src="${p.shot}" alt="">${vs ? `<video class="bg v" src="${vs}" muted loop playsinline></video>` : ''}<div class="sh"></div>
+      sl.innerHTML = `<div class="wm" aria-hidden="true">${E(C.pname(p).split(' ')[0])}</div><img class="bg" src="${p.shot}" alt="">${vs ? `<video class="bg v" src="${vs}" muted loop playsinline></video>` : ''}<div class="sh"></div>
         <div class="in"><div class="kick">${s.r ? t2('Новая версия', 'New version') + ' · ' + E(s.r.tag) + ' · ' + C.ago(s.r.date) : E(p.genre[L()])}</div>
         <h1>${E(C.pname(p))}</h1><p>${p.text[L()]}</p><div class="row"></div></div>`;
       const row = sl.querySelector('.row');

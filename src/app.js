@@ -310,6 +310,8 @@
     act.append(mainBtn(p));
     if (p.web) { const b = el('button', 'btn', `${ico('globe')}<span>${t('web')}</span>`); b.onclick = () => { hub.open(p.web); ACC.track('web'); }; act.append(b); }
     w.append(top);
+    top.dataset.form = (window.STUDIO && STUDIO.form(id)) || 'mon';
+    setTimeout(() => { if (w.isConnected) w.append(el('div', 'pp-wm', escHTML(pname(p)))); }, 0);
 
     const facts = el('div', 'facts');
     const inst = d && d.installed;
@@ -340,13 +342,13 @@
     else if (tab === 'ver') {
       const v = el('div', 'vers');
       d.releases.forEach(r => { const x = el('div', 'ver', `<b>${escHTML(r.tag)}</b><span>${escHTML(r.name || '')}</span><small>${ago(r.date)}</small>`); x.onclick = () => go({ v: 'p', id, tab: 'new', tag: r.tag }); v.append(x); });
-      if (!d.releases.length) v.append(el('div', 'empty', '—'));
+      if (!d.releases.length) v.append(el('div', 'empty', L() ? 'Nothing here yet' : 'Пока пусто'));
       left.append(v);
     } else {
       const r = d.releases.find(x => x.tag === tag) || d.releases[0];
       const box = el('div', 'md');
       if (r) { box.append(el('div', '', `<div class="meta" style="font:700 12px var(--mono);color:var(--mute)">${escHTML(r.tag)} · ${ago(r.date)}</div>`)); box.append(renderMD(r.body || r.name)); }
-      else box.append(el('div', 'empty', '—'));
+      else box.append(el('div', 'empty', L() ? 'Nothing here yet' : 'Пока пусто'));
       left.append(box);
       if (window.P32 && !p.mobile) P32.reviews(left, id);
       if (r && B.seen[id] !== d.releases[0].tag) { B.seen[id] = d.releases[0].tag; hub.seen(id, B.seen[id]); setTimeout(renderRail, 50); }

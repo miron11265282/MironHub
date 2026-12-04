@@ -96,7 +96,7 @@
     function show(k, user) {
       i = (k + slides.length) % slides.length;
       const s = slides[i], p = s.p, d = C.info[p.id];
-      box.style.setProperty('--acc', p.color);
+      box.style.setProperty('--acc', p.color); box.dataset.form = (window.STUDIO && STUDIO.form(p.id)) || 'mon';
       const old = stage.firstChild;
       const sl = C.el('div', 'sl');
       const vs = prevSrc(p.id);

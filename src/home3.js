@@ -4,7 +4,7 @@
   const L = () => C.L();
   const t2 = (ru, en) => (L() ? en : ru);
   const E = s => C.escHTML(s == null ? '' : String(s));
-  const PREV = new Set(['phonelogy', 'flashlab', 'techshop', 'numerology', 'mess', 'techverse']);
+  const PREV = new Set(['phonelogy', 'flashlab', 'techshop', 'numerology', 'mess', 'techverse', 'party']);
   const prevSrc = id => (PREV.has(id) ? 'img/prev/' + id + '.webm' : '');
 
   // ---------- видео-превью при наведении ----------

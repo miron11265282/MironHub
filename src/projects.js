@@ -104,6 +104,17 @@
         linux: [[/\.AppImage$/i, 'appimage']],
         mac: [[/-{arch}\.zip$/i, 'app-zip'], [/-{arch}\.dmg$/i, 'dmg']]
       }
+    },
+    {
+      id: 'party', no: '09', name: 'Miron1126Party', repo: 'miron11265282/Miron1126Party',
+      color: '#F2700C', img: 'img/party.jpg', exe: /miron1126 ?party/i,
+      genre: ['Игра · вечеринка на доске', 'Game · party board game'],
+      text: ['Вечеринка на 1–4 игроков за одной клавиатурой: доска, кубик, звёзды и 60 мини-игр из миров PhoneLogy, Кухни и Signal Lost. Боты, профили, уровни и 80 достижений.',
+        'A party for 1–4 players on one keyboard: a board, dice, stars and 60 mini-games from the worlds of PhoneLogy, Cooking and Signal Lost. Bots, profiles, levels and 80 achievements.'],
+      site: IO + 'Miron1126Party/', web: IO + 'Miron1126Party/play/',
+      assets: {
+        win: [[/Portable\.exe$/i, 'portable'], [/Setup\.exe$/i, 'setup']]
+      }
     }
   ];
   const LINKS = {

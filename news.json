@@ -2,6 +2,13 @@
  "items": [
   {
    "date": "2026-12-04",
+   "title": "Новая игра: Miron1126Party",
+   "titleEn": "New game: Miron1126Party",
+   "text": "Вечеринка на 1–4 игроков за одной клавиатурой: бросай кубик, собирай звёзды и играй в 60 мини-игр из миров PhoneLogy, Кухни и Signal Lost. Ставь из Hub, здесь видны уровень и достижения.",
+   "textEn": "A party for 1–4 players on one keyboard: roll the dice, collect stars and play 60 mini-games from the worlds of PhoneLogy, Cooking and Signal Lost. Install it from the Hub and see your level and achievements here."
+  },
+  {
+   "date": "2026-12-04",
    "title": "Hub 5.2: «Открыть в Hub» с сайтов",
    "titleEn": "Hub 5.2: Open in Hub from the sites",
    "text": "На сайте каждой игры в блоке установки есть ссылка «Открыть в Hub». Если Hub установлен, она сразу открывает страницу этой игры.",

@@ -1,0 +1,4 @@
+project_id = "rkoezslxozormipeyutc"
+
+[functions.miron-bot]
+verify_jwt = false

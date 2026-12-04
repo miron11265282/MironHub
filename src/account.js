@@ -172,7 +172,9 @@
   // ---------- Supabase ----------
   async function initSB() {
     if (!window.supabase) return;
-    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'mironhub-auth', autoRefreshToken: true } });
+    // общий аккаунт всех игр: ключ miron-auth (как в играх); старый вход Hub переезжает туда сам
+    if (window.MIRON) { MIRON.init({ game: 'hub', legacy: [{ key: 'mironhub-auth', prefer: true }] }); try { await MIRON.session({ create: false }); } catch (e) { } }
+    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'miron-auth', autoRefreshToken: true } });
     const { data } = await sb.auth.getSession();
     if (data && data.session) await onLogin(data.session.user);
     sb.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') onLogout(); });
@@ -490,7 +492,7 @@
   function renderMe() {
     const w = C.el('div', 'fade');
     if (!sb) { w.append(C.el('div', 'empty', t2('Онлайн недоступен', 'Online is unavailable'))); return w; }
-    if (sqlMissing) w.append(C.el('div', 'empty', t2('Сервер ещё не настроен: нужно выполнить supabase/hub.sql в Supabase.', 'Server is not set up yet: run supabase/hub.sql in Supabase.')));
+    if (sqlMissing) w.append(C.el('div', 'empty', t2('Сервер ещё не настроен: нужно запустить Actions → Database в репозитории MironHub.', 'Server is not set up yet: run Actions → Database in the MironHub repo.')));
     else if (!me) renderLogin(w);
     else if (!prof) renderNick(w);
     else { w.append(PROF.view(me.id)); return w; }

@@ -162,7 +162,7 @@
     if (kind === 'theme') { window.E34 && E34.applyBundle(val); return; }
     const upd = kind === 'color' ? { name_color: val } : kind === 'frame' ? { frame: val || 'none' } : { title: val };
     const r = await x.sb.from('hub_profiles').update(upd).eq('id', x.me.id).select().single();
-    if (r.error) { C.toast(/column/i.test(r.error.message) ? t2('Нужно выполнить supabase/hub3.sql', 'Run supabase/hub3.sql') : r.error.message); return; }
+    if (r.error) { C.toast(/column/i.test(r.error.message) ? t2('Нужно обновить базу: Actions → Database в репозитории MironHub', 'Database update needed: Actions → Database in the MironHub repo') : r.error.message); return; }
     Object.assign(x.prof, r.data); C.refresh();
   }
 

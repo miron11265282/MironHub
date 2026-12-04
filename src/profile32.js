@@ -11,7 +11,7 @@
   const WEB = 'https://miron11265282.github.io/MironHub/';
   const MEDIA = 'https://rkoezslxozormipeyutc.supabase.co/storage/v1/object/public/hub-media/';
   const sqlMiss = e => e && /relation|column|does not exist|schema cache|bucket/i.test(e.message || '');
-  const SQLMSG = () => t2('Нужно обновить базу: выполни supabase/hub4.sql в Supabase → SQL Editor.', 'The database needs an update: run supabase/hub4.sql in Supabase → SQL Editor.');
+  const SQLMSG = () => t2('Нужно обновить базу: запусти Actions → Database в репозитории MironHub.', 'The database needs an update: run Actions → Database in the MironHub repo.');
 
   // ---------- мастерство игры по часам ----------
   const MAST = [[3000, 'gold', 'Золото', 'Gold'], [1200, 'silver', 'Серебро', 'Silver'], [300, 'bronze', 'Бронза', 'Bronze']];

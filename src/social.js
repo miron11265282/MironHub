@@ -4,7 +4,7 @@
   const X = () => ACC._;
   const t2 = (ru, en) => (C.L() ? en : ru);
   const E = s => C.escHTML(s == null ? '' : String(s));
-  const SQL3 = () => t2('Нужно выполнить supabase/hub3.sql в Supabase.', 'Run supabase/hub3.sql in Supabase.');
+  const SQL3 = () => t2('Нужно обновить базу: Actions → Database в репозитории MironHub.', 'Database update needed: Actions → Database in the MironHub repo.');
   const sqlErr = e => e && /relation|does not exist|schema cache|column|bucket/i.test(e.message || '');
 
   // ---------- свои стикеры (рисованные SVG) ----------

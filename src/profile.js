@@ -5,7 +5,7 @@
   const t2 = (ru, en) => (C.L() ? en : ru);
   const E = s => C.escHTML(s == null ? '' : String(s));
   const hrs = m => (m >= 600 ? Math.round(m / 60) : (m / 60).toFixed(1)) + t2(' ч', ' h');
-  const SQL_HINT = () => t2('На сервере не хватает новых полей профиля. Выполни supabase/hub2.sql в Supabase → SQL Editor.', 'The server is missing new profile fields. Run supabase/hub2.sql in Supabase → SQL Editor.');
+  const SQL_HINT = () => t2('На сервере не хватает новых полей профиля. Запусти Actions → Database в репозитории MironHub.', 'The server is missing new profile fields. Run Actions → Database in the MironHub repo.');
   const isSqlErr = e => e && /column|relation|does not exist|schema cache|bucket/i.test(e.message || '');
 
   // рамки: открываются уровнем

@@ -1,0 +1,33 @@
+name: Bot releases
+
+# Раз в 10 минут отдаёт боту последние релизы всех игр. Бот сам решает, что нового, и постит.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Bot deploy]
+    types: [completed]
+  schedule:
+    - cron: '*/10 * * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          T: ${{ secrets.MIRON_BOT_TOKEN }}
+        run: |
+          T=$(printf '%s' "$T" | tr -d '[:space:]')
+          [ -n "$T" ] || { echo "Нет MIRON_BOT_TOKEN"; exit 0; }
+          for r in PhoneLogy-Miron1126 SignalLost-Miron1126 CookingMiron1126 Miron1126Party MironHub; do
+            gh api "repos/miron11265282/$r/releases/latest" --jq "{repo: \"$r\", tag: .tag_name, name: .name, url: .html_url, body: (.body // \"\")}" || true
+          done | jq -s . > rel.json
+          jq -r '.[] | .repo + " " + .tag' rel.json
+          KEY=$(printf '%s' "$T:cron" | sha256sum | cut -c1-64)
+          curl -sS -f -X POST "https://rkoezslxozormipeyutc.supabase.co/functions/v1/miron-bot/releases" \
+            -H "x-cron-key: $KEY" -H 'Content-Type: application/json' --data @rel.json

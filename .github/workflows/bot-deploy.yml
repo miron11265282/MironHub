@@ -1,0 +1,64 @@
+name: Bot deploy
+
+# Выкладывает Telegram-бота @miron1126games_bot в Supabase Edge Functions.
+# Секреты репозитория: SUPABASE_ACCESS_TOKEN (supabase.com/dashboard/account/tokens) и MIRON_BOT_TOKEN (от @BotFather).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bot/**', '.github/workflows/bot-deploy.yml']
+
+permissions:
+  contents: read
+
+env:
+  REF: rkoezslxozormipeyutc
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check secrets
+        env:
+          SB: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          T: ${{ secrets.MIRON_BOT_TOKEN }}
+        run: |
+          if [ -z "$SB" ] || [ -z "$T" ]; then echo "::error::Нужны секреты SUPABASE_ACCESS_TOKEN и MIRON_BOT_TOKEN"; exit 1; fi
+      - name: Tables
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          jq -Rs '{query: .}' bot/sql/bot.sql > q.json
+          R=$(curl -sS -w '\n%{http_code}' -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @q.json)
+          echo "$R" | tail -1 | grep -q '^20' || { echo "$R"; exit 1; }
+      - name: Function
+        working-directory: bot
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          T: ${{ secrets.MIRON_BOT_TOKEN }}
+        run: |
+          T=$(printf '%s' "$T" | tr -d '[:space:]')
+          supabase secrets set --project-ref "$REF" "TG_TOKEN=$T" ADMIN_ID=1044018403 CHANNEL=@miron1126
+          supabase functions deploy miron-bot --project-ref "$REF" --no-verify-jwt --use-api
+      - name: Telegram setup
+        env:
+          T: ${{ secrets.MIRON_BOT_TOKEN }}
+        run: |
+          T=$(printf '%s' "$T" | tr -d '[:space:]')
+          API="https://api.telegram.org/bot$T"
+          HOOK=$(printf '%s' "$T:hook" | sha256sum | cut -c1-48)
+          ok() { echo "$1" | jq -e .ok >/dev/null || { echo "$1"; exit 1; }; }
+          ok "$(curl -sS "$API/setWebhook" --data-urlencode "url=https://$REF.supabase.co/functions/v1/miron-bot" \
+            -d "secret_token=$HOOK" --data-urlencode 'allowed_updates=["message","callback_query"]' -d drop_pending_updates=true)"
+          RU='[{"command":"daily","description":"Игра дня"},{"command":"top","description":"Рейтинг"},{"command":"games","description":"Игры"},{"command":"releases","description":"Последние версии"},{"command":"sub","description":"Уведомления о релизах"},{"command":"me","description":"Профиль"},{"command":"nick","description":"Ник из игр"},{"command":"bug","description":"Сообщить о баге"},{"command":"idea","description":"Предложить идею"},{"command":"donate","description":"Поддержать"},{"command":"lang","description":"Язык / Language"}]'
+          EN='[{"command":"daily","description":"Daily game"},{"command":"top","description":"Leaderboard"},{"command":"games","description":"Games"},{"command":"releases","description":"Latest versions"},{"command":"sub","description":"Release alerts"},{"command":"me","description":"Profile"},{"command":"nick","description":"In-game name"},{"command":"bug","description":"Report a bug"},{"command":"idea","description":"Suggest an idea"},{"command":"donate","description":"Support"},{"command":"lang","description":"Language"}]'
+          ok "$(curl -sS "$API/setMyCommands" --data-urlencode "commands=$RU")"
+          ok "$(curl -sS "$API/setMyCommands" --data-urlencode "commands=$EN" -d language_code=en)"
+          ok "$(curl -sS "$API/setMyDescription" --data-urlencode 'description=Бот игр Мирона: игра дня, общий рейтинг и новости о релизах PhoneLogy, Signal Lost, CookingMiron1126, Miron1126Party и Miron Hub.')"
+          ok "$(curl -sS "$API/setMyShortDescription" --data-urlencode 'short_description=Игра дня, рейтинг и релизы игр Мирона. Канал: t.me/miron1126')"
+          curl -sS "$API/getWebhookInfo" | jq '{url: .result.url, pending: .result.pending_update_count, error: .result.last_error_message}'

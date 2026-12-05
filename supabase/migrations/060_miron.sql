@@ -1,5 +1,5 @@
 -- Общий слой для всех игр Мирона: один аккаунт, общий рейтинг, общие достижения.
--- Таблицы отдельных игр (profiles, cooking_*, signallost_scores, hub_*) не меняются: этот файл их только читает.
+-- Таблицы отдельных игр (profiles, cooking_*, signallost_scores, hub_*, tv_*) не меняются: этот файл их только читает.
 -- Повторный запуск безопасен.
 set search_path = public;
 
@@ -50,6 +50,7 @@ create view public.miron_leaderboard with (security_invoker = on) as
   union all select 'cooking', 'served', id, name, served::bigint, updated_at from public.cooking_profiles
   union all select 'signallost', 'score', user_id, name, score::bigint, updated_at from public.signallost_scores
   union all select 'hub', 'xp', id, nick, xp::bigint, coalesce(last_seen, created_at) from public.hub_profiles
+  union all select 'techverse', 'earned', uid, nick, earned::bigint, to_timestamp(t / 1000.0) from public.tv_leaders
   union all select game, board, user_id, name, score, updated_at from public.miron_scores;
 grant select on public.miron_leaderboard to anon, authenticated;
 
@@ -79,7 +80,7 @@ language sql stable set search_path = public as $fn$
     select l.user_id, l.name, l.score from miron_leaderboard l
       where g <> 'all' and l.game = g
         and l.board = coalesce(b, case g when 'phonelogy' then 'earned' when 'cooking' then 'week:' || floor((extract(epoch from now()) / 86400 + 3) / 7)::int
-                                         when 'signallost' then 'score' when 'hub' then 'xp' else 'main' end)
+                                         when 'signallost' then 'score' when 'hub' then 'xp' when 'techverse' then 'earned' else 'main' end)
   ) t order by s desc limit least(greatest(lim, 1), 100)
 $fn$;
 grant execute on function public.miron_top(text, text, int) to anon, authenticated;
@@ -145,6 +146,8 @@ declare
     ['hub_blog_comments','author'], ['hub_reviews','user_id'], ['hub_media','user_id'], ['hub_gifts','from_id'], ['hub_gifts','to_id'],
     ['hub_trades','from_id'], ['hub_trades','to_id'], ['hub_market','seller'], ['hub_market','buyer'], ['hub_threads','user_id'],
     ['hub_posts','user_id'], ['hub_mods','user_id'], ['hub_mod_votes','user_id'], ['hub_mod_comments','user_id'], ['hub_poll_votes','user_id'],
+    ['tv_saves','uid'], ['tv_leaders','uid'], ['tv_pair','uid'], ['tv_market','seller'], ['tv_market','buyer'],
+    ['tv_gifts','sender'], ['tv_gifts','recipient'], ['tv_chat','uid'],
     ['miron_scores','user_id'], ['miron_achievements','user_id']];
 begin
   if me is null then raise exception 'not signed in'; end if;

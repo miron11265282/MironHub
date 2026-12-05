@@ -10,6 +10,7 @@
 | `030_cooking.sql` | `cooking_*` | CookingMiron1126 `supabase/cooking.sql` |
 | `040_signallost.sql` | `signallost_scores` | Signal Lost `tools/supabase_scores.sql` |
 | `050_bot.sql` | `bot_*` (только для бота) | `bot/sql/bot.sql` |
+| `055_techverse.sql` | `tv_*` (сохранения, рейтинг, рынок, подарки, чат TechVerse) | TechVerse `docs/supabase*.sql` (бывший проект oridtoghhmcgapevyrzw) |
 | `060_miron.sql` | общий слой: один аккаунт, общий рейтинг, достижения всех игр, перенос прогресса | новое |
 
 ## Как применить

@@ -1,24 +1,23 @@
 name: Inspect project
+# Печать схемы старого проекта Supabase (только чтение): inspect.mjs — обзор, ddl.mjs — SQL для переноса.
 on:
   workflow_dispatch:
     inputs:
       ref: { description: 'Supabase project ref', required: true }
   push:
     branches: [claude/project-thread-hfafq0]
-    paths: ['tools/inspect.mjs', 'tools/wake.mjs', '.github/workflows/inspect.yml']
+    paths: ['tools/inspect.mjs', 'tools/ddl.mjs', '.github/workflows/inspect.yml']
 permissions: { contents: read }
 jobs:
   inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    env:
+      REF: ${{ github.event.inputs.ref || 'oridtoghhmcgapevyrzw' }}
+      TOK: ${{ secrets.SUPABASE_OLD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - run: node tools/wake.mjs
-        env:
-          SLEEP: rkoezslxozormipeyutc
-          WAKE: ${{ github.event.inputs.ref || 'oridtoghhmcgapevyrzw' }}
-          TOK: ${{ secrets.SUPABASE_OLD_TOKEN }}
-      - run: node tools/inspect.mjs
-        env:
-          REF: ${{ github.event.inputs.ref || 'oridtoghhmcgapevyrzw' }}
-          TOK: ${{ secrets.SUPABASE_OLD_TOKEN }}
+        env: { WAKE: '${{ github.event.inputs.ref || ''oridtoghhmcgapevyrzw'' }}' }
+      - run: node tools/ddl.mjs
+        env: { PREFIX: 'flashlab_,techshop_' }

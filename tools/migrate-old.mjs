@@ -6,6 +6,8 @@ const OLD = process.env.OLD_REF, NEW = process.env.NEW_REF;
 const TOK = { [OLD]: process.env.OLD_TOKEN, [NEW]: process.env.NEW_TOKEN };
 const API = 'https://api.supabase.com/v1/projects/';
 const CHUNK = 500;
+// переименование таблиц: MAP="saves:tv_saves,chat:tv_chat" (старое:новое). Остальные таблицы переносятся под тем же именем.
+const MAP = Object.fromEntries((process.env.MAP || '').split(',').filter(Boolean).map(x => x.split(':')));
 if (!TOK[OLD] || !TOK[NEW]) { console.log('::error::Нужны секреты SUPABASE_OLD_TOKEN и SUPABASE_ACCESS_TOKEN'); process.exit(1); }
 
 async function q(ref, query) {
@@ -26,17 +28,19 @@ async function columns(ref, schema, table) {
 }
 
 async function copyTable(schema, table) {
-  const [oc, nc] = await Promise.all([columns(OLD, schema, table), columns(NEW, schema, table)]);
+  const dst = schema === 'public' && MAP[table] || table;
+  const [oc, nc] = await Promise.all([columns(OLD, schema, table), columns(NEW, schema, dst)]);
   const have = new Set(oc.map(x => x.c)), cols = nc.filter(x => have.has(x.c));
   if (!cols.length) return { rows: 0, added: 0 };
   const list = cols.map(x => id(x.c)).join(', ');
   const over = cols.some(x => x.gen === 'ALWAYS') ? ' overriding system value' : '';
-  const full = id(schema) + '.' + id(table);
+  const src = id(schema) + '.' + id(table), full = id(schema) + '.' + id(dst);
   let off = 0, rows = 0, added = 0;
   for (;;) {
-    const [{ j }] = await q(OLD, `select coalesce(json_agg(t), '[]'::json)::text as j from (select ${list} from ${full} order by ctid offset ${off} limit ${CHUNK}) t`);
+    const [{ j }] = await q(OLD, `select coalesce(json_agg(t), '[]'::json)::text as j from (select ${list} from ${src} order by ctid offset ${off} limit ${CHUNK}) t`);
     const data = JSON.parse(j); if (!data.length) break;
-    const text = j.split(`https://${OLD}.supabase.co`).join(`https://${NEW}.supabase.co`); // только адреса проекта, не любой текст
+    let text = j.split(`https://${OLD}.supabase.co`).join(`https://${NEW}.supabase.co`); // только адреса проекта, не любой текст
+    for (const [a, b] of REMAP) text = text.split(a).join(b);
     let tag = 'm' + Math.random().toString(36).slice(2, 10); while (text.includes('$' + tag + '$')) tag += 'x';
     const res = await q(NEW, `with ins as (insert into ${full} (${list})${over} select ${list} from json_populate_recordset(null::${full}, $${tag}$${text}$${tag}$::json) on conflict do nothing returning 1) select count(*)::int as n from ins`);
     rows += data.length; added += res[0].n; off += data.length;
@@ -44,7 +48,7 @@ async function copyTable(schema, table) {
   }
   // счётчики id продолжаются после перенесённых строк
   for (const x of cols.filter(x => x.ident === 'YES'))
-    await q(NEW, `select setval(pg_get_serial_sequence(${lit(schema + '.' + table)}, ${lit(x.c)}), greatest((select max(${id(x.c)}) from ${full}), 1))`);
+    await q(NEW, `select setval(pg_get_serial_sequence(${lit(schema + '.' + dst)}, ${lit(x.c)}), greatest((select max(${id(x.c)}) from ${full}), 1))`);
   return { rows, added };
 }
 
@@ -80,12 +84,19 @@ async function copyFiles() {
   return { ok, bad };
 }
 
+// та же почта уже есть в новом проекте под другим id: все ссылки старого id переводим на существующий аккаунт
+const emails = ref => q(ref, `select id::text as id, lower(email) as e from auth.users where email is not null`);
+const [eo, en] = [await emails(OLD), await emails(NEW)];
+const byMail = new Map(en.map(x => [x.e, x.id]));
+const REMAP = eo.filter(x => byMail.has(x.e) && byMail.get(x.e) !== x.id).map(x => [x.id, byMail.get(x.e)]);
+console.log('Аккаунтов с той же почтой (объединяются): ' + REMAP.length);
+
 const auth = ['users', 'identities', 'sessions', 'refresh_tokens'];
 const listPublic = ref => q(ref, `select table_name as t from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`);
 const [po, pn] = [await listPublic(OLD), await listPublic(NEW)];
 const inNew = new Set(pn.map(x => x.t));
-const pub = po.map(x => x.t).filter(t => inNew.has(t) && t !== 'miron_handoffs');
-const missing = po.map(x => x.t).filter(t => !inNew.has(t));
+const pub = po.map(x => x.t).filter(t => (MAP[t] || inNew.has(t)) && t !== 'miron_handoffs');
+const missing = po.map(x => x.t).filter(t => !inNew.has(MAP[t] || t));
 if (missing.length) { console.log('::error::В новом проекте нет таблиц, сначала добавь их в supabase/migrations: ' + missing.join(', ')); process.exit(1); }
 
 let todo = [...auth.map(t => ['auth', t]), ...pub.map(t => ['public', t])], report = [], failed = [];
@@ -93,7 +104,7 @@ let todo = [...auth.map(t => ['auth', t]), ...pub.map(t => ['public', t])], repo
 for (let pass = 1; pass <= 4 && todo.length; pass++) {
   failed = [];
   for (const [s, t] of todo) {
-    try { const r = await copyTable(s, t); report.push(`${s}.${t}: ${r.rows} строк, добавлено ${r.added}`); }
+    try { const r = await copyTable(s, t); report.push(`${s}.${t}${MAP[t] ? ' → ' + MAP[t] : ''}: ${r.rows} строк, добавлено ${r.added}`); }
     catch (e) { failed.push([s, t, e.message]); }
   }
   todo = failed.map(([s, t]) => [s, t]);

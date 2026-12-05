@@ -6,4 +6,4 @@ const post = async (ref, act) => { const r = await fetch(API + ref + '/' + act, 
 const wait = async (ref, want, min) => { for (let i = 0; i < min * 4; i++) { const s = await st(ref); console.log(ref, s); if (want.includes(s)) return s; await new Promise(r => setTimeout(r, 15000)); } throw new Error(ref + ' не дошёл до ' + want); };
 const { SLEEP, WAKE } = process.env;
 if (SLEEP && (await st(SLEEP)) !== 'INACTIVE') { await post(SLEEP, 'pause'); await wait(SLEEP, ['INACTIVE'], 15); }
-if ((await st(WAKE)) !== 'ACTIVE_HEALTHY') { await post(WAKE, 'restore'); await wait(WAKE, ['ACTIVE_HEALTHY'], 25); }
+if (WAKE && (await st(WAKE)) !== 'ACTIVE_HEALTHY') { await post(WAKE, 'restore'); await wait(WAKE, ['ACTIVE_HEALTHY'], 25); }

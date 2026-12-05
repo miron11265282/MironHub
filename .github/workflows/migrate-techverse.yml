@@ -1,0 +1,44 @@
+name: Migrate TechVerse
+# Разовый перенос из проекта TechVerse/Flash Lab (oridtoghhmcgapevyrzw) в общий (zzpppkjjajuexqupcvbw):
+# схема (миграции), аккаунты, таблицы TechVerse (переименование в tv_*), Flash Lab и TechShop.
+# Старый проект не меняется, после переноса снова усыпляется. Повторный запуск безопасен.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: database, cancel-in-progress: false }
+env:
+  TOK: ${{ secrets.SUPABASE_OLD_TOKEN }}
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Wake old project
+        run: node tools/wake.mjs
+        env: { WAKE: oridtoghhmcgapevyrzw }
+      - name: Apply migrations to new project
+        env: { NEW_TOKEN: '${{ secrets.SUPABASE_ACCESS_TOKEN }}' }
+        run: |
+          set -e
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            jq -Rs '{query: .}' "$f" > q.json
+            CODE=$(curl -sS -o r.txt -w '%{http_code}' -X POST https://api.supabase.com/v1/projects/zzpppkjjajuexqupcvbw/database/query \
+              -H "Authorization: Bearer $NEW_TOKEN" -H 'Content-Type: application/json' --data @q.json)
+            echo "$f HTTP $CODE"
+            if ! echo "$CODE" | grep -q '^20'; then head -c 2000 r.txt; exit 1; fi
+          done
+      - name: Copy data
+        env:
+          OLD_REF: oridtoghhmcgapevyrzw
+          NEW_REF: zzpppkjjajuexqupcvbw
+          OLD_TOKEN: ${{ secrets.SUPABASE_OLD_TOKEN }}
+          NEW_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MAP: saves:tv_saves,leaders:tv_leaders,pair:tv_pair,market:tv_market,gifts:tv_gifts,chat:tv_chat
+        run: node tools/migrate-old.mjs
+      - name: Put old project back to sleep
+        if: success()
+        run: node tools/wake.mjs
+        env: { SLEEP: oridtoghhmcgapevyrzw }

@@ -11,6 +11,7 @@
 | `040_signallost.sql` | `signallost_scores` | Signal Lost `tools/supabase_scores.sql` |
 | `050_bot.sql` | `bot_*` (только для бота) | `bot/sql/bot.sql` |
 | `055_techverse.sql` | `tv_*` (сохранения, рейтинг, рынок, подарки, чат TechVerse) | TechVerse `docs/supabase*.sql` (бывший проект oridtoghhmcgapevyrzw) |
+| `056_flashlab.sql` | `flashlab_*` (Flash Lab) и `techshop_scores` | бывший проект oridtoghhmcgapevyrzw, создано `tools/ddl.mjs` |
 | `060_miron.sql` | общий слой: один аккаунт, общий рейтинг, достижения всех игр, перенос прогресса | новое |
 
 ## Как применить

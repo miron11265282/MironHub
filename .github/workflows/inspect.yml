@@ -4,9 +4,6 @@ on:
   workflow_dispatch:
     inputs:
       ref: { description: 'Supabase project ref', required: true }
-  push:
-    branches: [claude/project-thread-hfafq0]
-    paths: ['tools/inspect.mjs', 'tools/ddl.mjs', '.github/workflows/inspect.yml']
 permissions: { contents: read }
 jobs:
   inspect:

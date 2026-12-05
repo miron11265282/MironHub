@@ -37,7 +37,7 @@ async function copyTable(schema, table) {
   const src = id(schema) + '.' + id(table), full = id(schema) + '.' + id(dst);
   let off = 0, rows = 0, added = 0;
   for (;;) {
-    const [{ j }] = await q(OLD, `select coalesce(json_agg(t), '[]'::json)::text as j from (select ${list} from ${src} order by ctid offset ${off} limit ${CHUNK}) t`);
+    const [{ j }] = await q(OLD, `select coalesce(json_agg(r_), '[]'::json)::text as j from (select ${list} from ${src} order by ctid offset ${off} limit ${CHUNK}) r_`);
     const data = JSON.parse(j); if (!data.length) break;
     let text = j.split(`https://${OLD}.supabase.co`).join(`https://${NEW}.supabase.co`); // только адреса проекта, не любой текст
     for (const [a, b] of REMAP) text = text.split(a).join(b);

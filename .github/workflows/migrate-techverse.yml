@@ -1,7 +1,7 @@
 name: Migrate TechVerse
 # Разовый перенос из проекта TechVerse/Flash Lab (oridtoghhmcgapevyrzw) в общий (zzpppkjjajuexqupcvbw):
 # схема (миграции), аккаунты, таблицы TechVerse (переименование в tv_*), Flash Lab и TechShop.
-# Старый проект не меняется, после переноса снова усыпляется. Повторный запуск безопасен.
+# Старый проект не меняется, после переноса снова усыпляется. Повторный запуск безопасен (второй прогон: столбец t в leaders).
 on:
   workflow_dispatch:
   push:
